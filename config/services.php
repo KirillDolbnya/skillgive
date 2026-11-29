@@ -35,4 +35,7 @@ return [
         ],
     ],
 
+    'telegram' => [
+        'webapp_url' => env('TELEGRAM_WEBAPP_URL'),
+    ],
 ];
