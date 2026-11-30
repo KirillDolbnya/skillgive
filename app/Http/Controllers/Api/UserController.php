@@ -34,14 +34,17 @@ class UserController extends Controller
             ], 422);
         }
 
-        $input = new SignInInput($webappData->user->first_name ?? null, $webappData->user->id);
+        $cleanName = preg_replace('/^[\s\p{Z}\p{C}\x{2800}]+|[\s\p{Z}\p{C}\x{2800}]+$/u', '', $webappData->user->first_name);
+        $name = filled($cleanName) ? $cleanName : null;
+
+        $input = new SignInInput($name, $webappData->user->id);
 
         $output = ($signIn)($input);
 
         return response()->json([
             'id' => $output->id,
             'telegram_id' => $output->telegramId,
-            'name' => $output->name ?? 'Пользователь #'.$output->id,
+            'name' => filled($output->name) ? $output->name : "Пользователь #{$output->id}",
             'token' => $output->token,
         ]);
     }
