@@ -41,7 +41,7 @@ class UserController extends Controller
         return response()->json([
             'id' => $output->id,
             'telegram_id' => $output->telegramId,
-            'name' => $output->name,
+            'name' => $output->name ?? 'Пользователь #'.$output->id,
             'token' => $output->token,
         ]);
     }
