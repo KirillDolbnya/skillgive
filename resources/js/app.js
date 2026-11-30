@@ -3,4 +3,10 @@ import '../css/app.css';
 import { createApp } from 'vue';
 import App from './App.vue';
 
-createApp(App).mount('#app');
+const initData = window.Telegram?.WebApp?.initData;
+
+if (typeof initData === 'string' && initData.length > 0) {
+    createApp(App).mount('#app');
+} else {
+    window.location.replace('https://t.me/SkillGiveRU_bot');
+}
