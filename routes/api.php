@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\ServiceSubmissionController;
 use App\Http\Controllers\Api\UserController;
-use App\Http\Controllers\CategoryController;
 use Illuminate\Support\Facades\Route;
 use SergiX44\Nutgram\Nutgram;
 
@@ -13,8 +15,20 @@ Route::prefix('users')->group(function () {
     });
 });
 
+Route::prefix('service-submissions')->middleware(['auth:sanctum'])->group(function () {
+    Route::controller(ServiceSubmissionController::class)->group(function () {
+        Route::post('', 'store')->middleware('idempotent');
+    });
+});
+
+Route::prefix('media')->middleware(['auth:sanctum'])->group(function () {
+    Route::controller(MediaController::class)->group(function () {
+        Route::post('', 'store')->middleware('idempotent');
+    });
+});
+
 Route::prefix('categories')->group(function () {
     Route::controller(CategoryController::class)->group(function () {
         Route::get('', 'index');
     });
-});
+})->middleware(['auth:sanctum']);

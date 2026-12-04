@@ -14,4 +14,9 @@ class CategoryRepository
     {
         return Category::query()->get();
     }
+
+    public function getById(int $id): ?Category
+    {
+        return Category::query()->find($id);
+    }
 }

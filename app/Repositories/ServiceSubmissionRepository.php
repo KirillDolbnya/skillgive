@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Enums\ServiceSubmissionStatus;
+use App\Enums\ServiceSubmissionType;
+use App\Models\ServiceSubmission;
+
+class ServiceSubmissionRepository
+{
+    public function create(string $serviceTitle, string $description, int $price, ServiceSubmissionStatus $status, ServiceSubmissionType $type, int $categoryId, int $userId, ?int $serviceId = null): ServiceSubmission
+    {
+        return ServiceSubmission::create([
+            'description' => $description,
+            'service_title' => $serviceTitle,
+            'price' => $price,
+            'status' => $status,
+            'type' => $type,
+            'category_id' => $categoryId,
+            'user_id' => $userId,
+            'service_id' => $serviceId,
+        ]);
+    }
+
+    public function updateTitle(ServiceSubmission $serviceSubmission, string $submissionTitle): ServiceSubmission
+    {
+        $serviceSubmission->update([
+            'submission_title' => $submissionTitle,
+        ]);
+
+        return $serviceSubmission;
+    }
+
+    public function markAsApproved(ServiceSubmission $serviceSubmission, ServiceSubmissionStatus $status, int $serviceId): ServiceSubmission
+    {
+        $serviceSubmission->update([
+            'service_id' => $serviceId,
+            'status' => $status,
+        ]);
+
+        return $serviceSubmission;
+    }
+
+    public function markAsDenied(ServiceSubmission $serviceSubmission, ServiceSubmissionStatus $status, string $rejectionReason): ServiceSubmission
+    {
+        $serviceSubmission->update([
+            'status' => $status,
+            'rejection_reason' => $rejectionReason,
+        ]);
+
+        return $serviceSubmission;
+    }
+
+    public function getByIdForUpdate(int $id): ?ServiceSubmission
+    {
+        return ServiceSubmission::query()->find($id);
+    }
+}
