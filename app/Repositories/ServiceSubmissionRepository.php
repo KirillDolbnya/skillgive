@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Enums\ServiceSubmissionStatus;
 use App\Enums\ServiceSubmissionType;
 use App\Models\ServiceSubmission;
+use Illuminate\Support\Collection;
 
 class ServiceSubmissionRepository
 {
@@ -84,5 +85,13 @@ class ServiceSubmissionRepository
     public function versionIncrement(int $id): int
     {
         return ServiceSubmission::query()->where('id', $id)->increment('version');
+    }
+
+    /**
+     * @return Collection<int, ServiceSubmission>
+     */
+    public function getAll(int $userId): Collection
+    {
+        return ServiceSubmission::query()->where('user_id', $userId)->get();
     }
 }
