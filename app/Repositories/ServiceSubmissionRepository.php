@@ -75,4 +75,9 @@ class ServiceSubmissionRepository
 
         return $submission;
     }
+
+    public function delete(ServiceSubmission $submission): bool
+    {
+        return $submission->delete();
+    }
 }

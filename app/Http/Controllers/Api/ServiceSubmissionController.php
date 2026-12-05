@@ -8,9 +8,13 @@ use App\Http\Requests\CreateServiceSubmissionRequest;
 use App\Http\Requests\UpdateServiceSubmissionRequest;
 use App\UseCases\ServiceSubmission\Create\CreateServiceSubmission;
 use App\UseCases\ServiceSubmission\Create\CreateServiceSubmissionInput;
+use App\UseCases\ServiceSubmission\Delete\DeleteServiceSubmission;
+use App\UseCases\ServiceSubmission\Delete\DeleteServiceSubmissionInput;
 use App\UseCases\ServiceSubmission\Update\UpdateServiceSubmission;
 use App\UseCases\ServiceSubmission\Update\UpdateServiceSubmissionInput;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Random\RandomException;
 
 class ServiceSubmissionController extends Controller
@@ -73,5 +77,17 @@ class ServiceSubmissionController extends Controller
             'category' => $output->category,
             'images' => $output->images,
         ]);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function destroy(Request $request, DeleteServiceSubmission $deleteServiceSubmission): Response
+    {
+        $input = new DeleteServiceSubmissionInput((int) $request->route('submissionId'));
+
+        ($deleteServiceSubmission)($input);
+
+        return response()->noContent();
     }
 }

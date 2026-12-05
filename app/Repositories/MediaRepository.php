@@ -36,4 +36,12 @@ class MediaRepository
             'mediable_type' => $model->getMorphClass(),
         ]);
     }
+
+    /**
+     * @param  array<int>  $mediaIds
+     */
+    public function deleteByIds(array $mediaIds): bool
+    {
+        return Media::query()->whereIn('id', $mediaIds)->delete();
+    }
 }
