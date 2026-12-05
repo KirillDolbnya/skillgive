@@ -32,6 +32,7 @@ Route::prefix('services')->middleware(['auth:sanctum'])->group(function () {
         Route::get('', 'index');
         Route::get('{serviceId}', 'show')->whereNumber('serviceId');
         Route::delete('{serviceId}', 'destroy')->whereNumber('serviceId');
+        Route::delete('{serviceId}/media/{mediaId}', 'destroyMedia')->whereNumber(['serviceId', 'mediaId']);
     });
 });
 

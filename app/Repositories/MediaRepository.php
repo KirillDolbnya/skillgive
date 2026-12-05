@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Media;
+use App\Models\Service;
 use App\Models\ServiceSubmission;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -54,5 +55,10 @@ class MediaRepository
     public function getByIdWithSubmissionId(int $id, ServiceSubmission $submission): ?Media
     {
         return Media::query()->whereMorphedTo('mediable', $submission)->find($id);
+    }
+
+    public function getByIdWithServiceId(int $id, Service $service): ?Media
+    {
+        return Media::query()->whereMorphedTo('mediable', $service)->find($id);
     }
 }

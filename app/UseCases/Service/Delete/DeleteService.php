@@ -27,7 +27,7 @@ class DeleteService
         $imagesPath = [];
 
         DB::transaction(function () use ($input, &$imagesPath) {
-            $user = auth()->user();
+            $user = auth('api')->user();
 
             $service = $this->serviceRepository->getByIdForUpdate($input->id);
 

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\QueryListServiceRequest;
 use App\UseCases\Service\Delete\DeleteService;
 use App\UseCases\Service\Delete\DeleteServiceInput;
+use App\UseCases\Service\DeleteMedia\DeleteMediaService;
+use App\UseCases\Service\DeleteMedia\DeleteMediaServiceInput;
 use App\UseCases\Service\QueryDetail\QueryDetailService;
 use App\UseCases\Service\QueryDetail\QueryDetailServiceInput;
 use App\UseCases\Service\QueryList\QueryListService;
@@ -63,6 +65,18 @@ class ServiceController extends Controller
         $input = new DeleteServiceInput((int) $request->route('serviceId'));
 
         $deleteService($input);
+
+        return response()->noContent();
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function destroyMedia(Request $request, DeleteMediaService $deleteMediaService): Response
+    {
+        $input = new DeleteMediaServiceInput((int) $request->route('serviceId'), (int) $request->route('mediaId'));
+
+        ($deleteMediaService)($input);
 
         return response()->noContent();
     }
