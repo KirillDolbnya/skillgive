@@ -18,4 +18,9 @@ class UserRepository
             'telegram_id' => $data['telegram_id'],
         ], $data);
     }
+
+    public function getById(int $id): ?User
+    {
+        return User::query()->find($id);
+    }
 }

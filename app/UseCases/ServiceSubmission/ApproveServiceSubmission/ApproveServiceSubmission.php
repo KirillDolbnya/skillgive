@@ -4,13 +4,17 @@ namespace App\UseCases\ServiceSubmission\ApproveServiceSubmission;
 
 use App\Enums\ServiceSubmissionStatus;
 use App\Enums\ServiceSubmissionType;
+use App\Exceptions\ServiceSubmissionVersionConflictException;
 use App\Models\ServiceSubmission;
 use App\Repositories\ServiceSubmissionRepository;
+use App\Repositories\UserRepository;
+use App\Telegram\Notifications\ApproveSubmission;
 use App\UseCases\Service\Create\CreateService;
 use App\UseCases\Service\Create\CreateServiceInput;
 use App\UseCases\Service\Update\UpdateService;
 use App\UseCases\Service\Update\UpdateServiceInput;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ApproveServiceSubmission
 {
@@ -18,18 +22,24 @@ class ApproveServiceSubmission
         private readonly CreateService $createService,
         private readonly UpdateService $updateService,
         private readonly ServiceSubmissionRepository $serviceSubmissionRepository,
+        private readonly ApproveSubmission $approveSubmission,
+        private readonly UserRepository $userRepository,
     ) {}
 
     /**
      * @throws \Throwable
      */
-    public function __invoke(ServiceSubmission $serviceSubmission): void
+    public function __invoke(ServiceSubmission $serviceSubmission, int $expectedVersion): void
     {
-        DB::transaction(function () use ($serviceSubmission) {
+        $output = DB::transaction(function () use ($serviceSubmission, $expectedVersion) {
             $serviceSubmission = $this->serviceSubmissionRepository->getByIdForUpdate($serviceSubmission->id);
 
             if (! $serviceSubmission->status->canTransitionTo(ServiceSubmissionStatus::Approved)) {
                 throw new \DomainException('Заявку в текущем статусе нельзя одобрить.');
+            }
+
+            if ($serviceSubmission->version !== $expectedVersion) {
+                throw new ServiceSubmissionVersionConflictException;
             }
 
             /** @var list<int> $imageIds */
@@ -47,6 +57,16 @@ class ApproveServiceSubmission
             }
 
             $this->serviceSubmissionRepository->markAsApproved($serviceSubmission, ServiceSubmissionStatus::Approved, $serviceOutput->id);
+
+            return $serviceOutput;
         });
+
+        $user = $this->userRepository->getById($serviceSubmission->user_id);
+
+        try {
+            $this->approveSubmission->handle($serviceSubmission->submission_title, $user->telegram_id, $output->id);
+        } catch (\Throwable $exception) {
+            Log::error($exception->getMessage());
+        }
     }
 }
