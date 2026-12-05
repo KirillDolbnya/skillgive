@@ -34,7 +34,7 @@ class CreateService
 
             $images = null;
             if (! empty($input->images)) {
-                $images = $this->mediaRepository->getByIds($input->images, $input->user_id);
+                $images = $this->mediaRepository->getByIdsForUpdate($input->images);
                 $imageIds = $images->pluck('id')->toArray();
                 $this->mediaRepository->attachToModel($imageIds, $service);
             }

@@ -5,7 +5,6 @@ namespace App\UseCases\ServiceSubmission\Create;
 use App\Enums\ServiceSubmissionStatus;
 use App\Enums\ServiceSubmissionType;
 use App\Exceptions\CategoryNotFoundException;
-use App\Exceptions\MediaLimitExceededException;
 use App\Exceptions\MediaNotFoundException;
 use App\Exceptions\ServiceLockedException;
 use App\Exceptions\ServiceNotFoundException;
@@ -14,10 +13,11 @@ use App\Repositories\CategoryRepository;
 use App\Repositories\MediaRepository;
 use App\Repositories\ServiceRepository;
 use App\Repositories\ServiceSubmissionRepository;
+use App\Services\MediaLimitGuard;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Random\RandomException;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class CreateServiceSubmission
 {
@@ -38,6 +38,7 @@ class CreateServiceSubmission
             $user = auth('api')->user();
 
             $service = null;
+            $serviceImages = [];
             if ($input->serviceId !== null) {
                 $service = $this->serviceRepository->getByIdForUpdate($input->serviceId);
 
@@ -45,14 +46,9 @@ class CreateServiceSubmission
                     throw new ServiceNotFoundException;
                 }
 
-                if ($service->user_id !== $user->id) {
-                    throw new AccessDeniedHttpException('Услуга не принадлежит пользователю');
-                }
+                Gate::forUser($user)->authorize('update', $service);
 
-                $serviceMediaCount = $service->media()->count();
-                if ($input->images !== null && $serviceMediaCount + count($input->images) > 10) {
-                    throw new MediaLimitExceededException;
-                }
+                $serviceImages = $service->media->pluck('id')->toArray();
 
                 if ($service->is_locked) {
                     throw new ServiceLockedException;
@@ -78,7 +74,7 @@ class CreateServiceSubmission
 
             $images = null;
             if (! empty($input->images)) {
-                $images = $this->mediaRepository->getByIds($input->images, $user->id);
+                $images = $this->mediaRepository->getByIdsForUpdate($input->images);
                 $imageIds = $images->pluck('id')->toArray();
 
                 if (count($imageIds) < count($input->images)) {
@@ -87,7 +83,13 @@ class CreateServiceSubmission
                     throw new MediaNotFoundException('Изображения с данными ID не найдены '.implode(', ', $notFound));
                 }
 
-                $this->mediaRepository->attachToModel($imageIds, $serviceSubmission);
+                foreach ($images as $image) {
+                    Gate::forUser($user)->authorize('attach', [$image, $serviceSubmission, $service]);
+                }
+
+                $newImageIds = MediaLimitGuard::handle($imageIds, [], $serviceImages);
+
+                $this->mediaRepository->attachToModel($newImageIds, $serviceSubmission);
             }
 
             $submissionTitle = $type === ServiceSubmissionType::Create ? 'Заявка на создание услуги #'.$serviceSubmission->id : 'Заявка на обновление услуги #'.$serviceSubmission->id;

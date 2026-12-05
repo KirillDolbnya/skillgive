@@ -21,9 +21,9 @@ class MediaRepository
      * @param  array<int>  $mediaIds
      * @return Collection<int, Media>
      */
-    public function getByIds(array $mediaIds, int $userId): Collection
+    public function getByIdsForUpdate(array $mediaIds): Collection
     {
-        return Media::query()->whereIn('id', $mediaIds)->where('user_id', $userId)->get();
+        return Media::query()->whereIn('id', $mediaIds)->lockForUpdate()->get();
     }
 
     /**
