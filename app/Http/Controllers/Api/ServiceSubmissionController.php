@@ -12,6 +12,8 @@ use App\UseCases\ServiceSubmission\Delete\DeleteServiceSubmission;
 use App\UseCases\ServiceSubmission\Delete\DeleteServiceSubmissionInput;
 use App\UseCases\ServiceSubmission\DeleteMedia\DeleteMediaServiceSubmission;
 use App\UseCases\ServiceSubmission\DeleteMedia\DeleteMediaServiceSubmissionInput;
+use App\UseCases\ServiceSubmission\QueryDetail\QueryDetailServiceSubmission;
+use App\UseCases\ServiceSubmission\QueryDetail\QueryDetailServiceSubmissionInput;
 use App\UseCases\ServiceSubmission\QueryList\QueryListServiceSubmission;
 use App\UseCases\ServiceSubmission\Update\UpdateServiceSubmission;
 use App\UseCases\ServiceSubmission\Update\UpdateServiceSubmissionInput;
@@ -112,6 +114,29 @@ class ServiceSubmissionController extends Controller
 
         return response()->json([
             'data' => $output->items,
+        ]);
+    }
+
+    /**
+     * @throws ServiceSubmissionNotFoundException
+     */
+    public function show(Request $request, QueryDetailServiceSubmission $queryDetailServiceSubmission): JsonResponse
+    {
+        $input = new QueryDetailServiceSubmissionInput((int) $request->route('submissionId'));
+
+        $output = ($queryDetailServiceSubmission)($input);
+
+        return response()->json([
+            'id' => $output->id,
+            'submission_title' => $output->submissionTitle,
+            'service_title' => $output->serviceTitle,
+            'description' => $output->description,
+            'price' => $output->price,
+            'status' => $output->status,
+            'rejection_reason' => $output->rejection_reason,
+            'service' => $output->service,
+            'category' => $output->category,
+            'images' => $output->images,
         ]);
     }
 }

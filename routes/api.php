@@ -22,6 +22,7 @@ Route::prefix('service-submissions')->middleware(['auth:sanctum'])->group(functi
         Route::delete('{submissionId}', 'destroy')->whereNumber('submissionId');
         Route::delete('{submissionId}/media/{mediaId}', 'destroyMedia')->whereNumber(['submissionId', 'mediaId']);
         Route::get('', 'index');
+        Route::get('{submissionId}', 'show')->whereNumber('submissionId');
     });
 });
 
