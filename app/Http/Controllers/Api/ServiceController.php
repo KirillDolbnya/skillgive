@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\QueryListServiceRequest;
+use App\UseCases\Service\Delete\DeleteService;
+use App\UseCases\Service\Delete\DeleteServiceInput;
 use App\UseCases\Service\QueryDetail\QueryDetailService;
 use App\UseCases\Service\QueryDetail\QueryDetailServiceInput;
 use App\UseCases\Service\QueryList\QueryListService;
 use App\UseCases\Service\QueryList\QueryListServiceInput;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ServiceController extends Controller
 {
@@ -50,5 +53,17 @@ class ServiceController extends Controller
             'category' => $output->category,
             'images' => $output->images,
         ]);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function destroy(Request $request, DeleteService $deleteService): Response
+    {
+        $input = new DeleteServiceInput((int) $request->route('serviceId'));
+
+        $deleteService($input);
+
+        return response()->noContent();
     }
 }

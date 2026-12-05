@@ -18,6 +18,10 @@ class Service extends Model
         'is_locked',
     ];
 
+    protected $casts = [
+        'is_locked' => 'boolean',
+    ];
+
     /**
      * @return BelongsTo<User, $this>
      */

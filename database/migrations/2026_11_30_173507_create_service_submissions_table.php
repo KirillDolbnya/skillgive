@@ -19,7 +19,7 @@ return new class extends Migration
             $table->integer('price');
             $table->string('status');
             $table->string('type');
-            $table->foreignId('service_id')->nullable()->constrained();
+            $table->foreignId('service_id')->nullable()->constrained()->cascadeOnDelete();
             $table->foreignId('category_id')->constrained()->restrictOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->text('rejection_reason')->nullable();
