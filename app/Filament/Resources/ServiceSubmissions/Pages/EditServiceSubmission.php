@@ -11,6 +11,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Livewire\Attributes\Locked;
 
 class EditServiceSubmission extends EditRecord
 {
@@ -19,6 +20,19 @@ class EditServiceSubmission extends EditRecord
     protected function getFormActions(): array
     {
         return [];
+    }
+
+    #[Locked]
+    public ?int $loadedVersion = null;
+
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+
+        /** @var ServiceSubmission $submission */
+        $submission = $this->getRecord();
+
+        $this->loadedVersion = $submission->version;
     }
 
     protected function getHeaderActions(): array
@@ -37,7 +51,7 @@ class EditServiceSubmission extends EditRecord
                         ->maxLength(1000),
                 ])
                 ->action(function (ServiceSubmission $record, array $data, DeniedServiceSubmission $deniedServiceSubmission): void {
-                    ($deniedServiceSubmission)($record, $data['rejection_reason']);
+                    ($deniedServiceSubmission)($record, $data['rejection_reason'], $this->loadedVersion);
 
                     Notification::make()
                         ->title('Заявка отклонена')
@@ -51,7 +65,7 @@ class EditServiceSubmission extends EditRecord
                 ->icon('heroicon-o-check-circle')
                 ->visible(fn (ServiceSubmission $record): bool => $record->status === ServiceSubmissionStatus::Pending)
                 ->action(function (ServiceSubmission $record, ApproveServiceSubmission $approveServiceSubmission): void {
-                    ($approveServiceSubmission)($record);
+                    ($approveServiceSubmission)($record, $this->loadedVersion);
 
                     Notification::make()
                         ->title('Заявка одобрена')

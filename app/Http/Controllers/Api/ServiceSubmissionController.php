@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ServiceSubmissionNotFoundException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CreateServiceSubmissionRequest;
+use App\Http\Requests\UpdateServiceSubmissionRequest;
 use App\UseCases\ServiceSubmission\Create\CreateServiceSubmission;
 use App\UseCases\ServiceSubmission\Create\CreateServiceSubmissionInput;
+use App\UseCases\ServiceSubmission\Update\UpdateServiceSubmission;
+use App\UseCases\ServiceSubmission\Update\UpdateServiceSubmissionInput;
 use Illuminate\Http\JsonResponse;
 use Random\RandomException;
 
@@ -29,10 +33,43 @@ class ServiceSubmissionController extends Controller
         $output = ($createServiceSubmission)($input);
 
         return response()->json([
+            'id' => $output->id,
             'submission_title' => $output->submissionTitle,
             'service_title' => $output->serviceTitle,
             'description' => $output->description,
             'price' => $output->price,
+            'status' => $output->status,
+            'service' => $output->service,
+            'category' => $output->category,
+            'images' => $output->images,
+        ]);
+    }
+
+    /**
+     * @throws ServiceSubmissionNotFoundException
+     * @throws \Throwable
+     */
+    public function update(UpdateServiceSubmissionRequest $request, UpdateServiceSubmission $updateServiceSubmission): JsonResponse
+    {
+        $input = new UpdateServiceSubmissionInput(
+            (int) $request->route('submissionId'),
+            $request->filled('title') ? $request->string('title')->toString() : null,
+            $request->filled('description') ? $request->string('description')->toString() : null,
+            $request->filled('price') ? $request->integer('price') : null,
+            $request->filled('category_id') ? $request->integer('category_id') : null,
+            $request->filled('images') ? $request->imageIds() : null
+        );
+
+        $output = ($updateServiceSubmission)($input);
+
+        return response()->json([
+            'id' => $output->id,
+            'submission_title' => $output->submissionTitle,
+            'service_title' => $output->serviceTitle,
+            'description' => $output->description,
+            'price' => $output->price,
+            'status' => $output->status,
+            'service' => $output->service,
             'category' => $output->category,
             'images' => $output->images,
         ]);

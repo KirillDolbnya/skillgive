@@ -23,6 +23,7 @@ return new class extends Migration
             $table->foreignId('category_id')->constrained()->restrictOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->text('rejection_reason')->nullable();
+            $table->unsignedSmallInteger('version')->default(1);
             $table->timestamps();
         });
     }

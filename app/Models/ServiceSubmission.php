@@ -21,6 +21,7 @@ class ServiceSubmission extends Model
         'user_id',
         'service_id',
         'rejection_reason',
+        'version',
     ];
 
     protected $casts = [

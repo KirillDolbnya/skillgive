@@ -53,6 +53,26 @@ class ServiceSubmissionRepository
 
     public function getByIdForUpdate(int $id): ?ServiceSubmission
     {
+        return ServiceSubmission::query()->lockForUpdate()->find($id);
+    }
+
+    public function getById(int $id): ?ServiceSubmission
+    {
         return ServiceSubmission::query()->find($id);
+    }
+
+    /**
+     * @param  array{
+     *     service_title?: string,
+     *     description?: string,
+     *     price?: int,
+     *     category_id?: int,
+     * }  $data
+     */
+    public function update(ServiceSubmission $submission, array $data): ServiceSubmission
+    {
+        $submission->update($data);
+
+        return $submission;
     }
 }

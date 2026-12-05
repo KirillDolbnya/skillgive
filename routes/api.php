@@ -18,6 +18,7 @@ Route::prefix('users')->group(function () {
 Route::prefix('service-submissions')->middleware(['auth:sanctum'])->group(function () {
     Route::controller(ServiceSubmissionController::class)->group(function () {
         Route::post('', 'store')->middleware('idempotent');
+        Route::patch('{submissionId}', 'update');
     });
 });
 
