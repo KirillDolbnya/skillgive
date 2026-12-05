@@ -65,6 +65,11 @@ class ServiceRepository
                     $query->where('title', 'like', '%'.$search.'%')
                         ->orWhere('description', 'like', '%'.$search.'%');
                 });
-            })->orderBy('id', 'desc')->paginate(15);
+            })->orderByDesc('id')->paginate(15);
+    }
+
+    public function getById(int $id): ?Service
+    {
+        return Service::query()->with(['category', 'media'])->where('id', $id)->first();
     }
 }

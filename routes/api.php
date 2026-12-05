@@ -30,6 +30,7 @@ Route::prefix('service-submissions')->middleware(['auth:sanctum'])->group(functi
 Route::prefix('services')->middleware(['auth:sanctum'])->group(function () {
     Route::controller(ServiceController::class)->group(function () {
         Route::get('', 'index');
+        Route::get('{serviceId}', 'show')->whereNumber('serviceId');
     });
 });
 

@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\QueryListServiceRequest;
+use App\UseCases\Service\QueryDetail\QueryDetailService;
+use App\UseCases\Service\QueryDetail\QueryDetailServiceInput;
 use App\UseCases\Service\QueryList\QueryListService;
 use App\UseCases\Service\QueryList\QueryListServiceInput;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ServiceController extends Controller
 {
@@ -30,6 +33,22 @@ class ServiceController extends Controller
                 'total' => $output->total,
                 'has_more_pages' => $output->hasMorePages,
             ],
+        ]);
+    }
+
+    public function show(Request $request, QueryDetailService $queryDetailService): JsonResponse
+    {
+        $input = new QueryDetailServiceInput((int) $request->route('serviceId'));
+
+        $output = ($queryDetailService)($input);
+
+        return response()->json([
+            'id' => $output->id,
+            'title' => $output->title,
+            'description' => $output->description,
+            'price' => $output->price,
+            'category' => $output->category,
+            'images' => $output->images,
         ]);
     }
 }
