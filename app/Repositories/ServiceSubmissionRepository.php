@@ -80,4 +80,9 @@ class ServiceSubmissionRepository
     {
         return $submission->delete();
     }
+
+    public function versionIncrement(int $id): int
+    {
+        return ServiceSubmission::query()->where('id', $id)->increment('version');
+    }
 }

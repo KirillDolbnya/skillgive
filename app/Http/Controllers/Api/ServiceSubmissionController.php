@@ -10,6 +10,8 @@ use App\UseCases\ServiceSubmission\Create\CreateServiceSubmission;
 use App\UseCases\ServiceSubmission\Create\CreateServiceSubmissionInput;
 use App\UseCases\ServiceSubmission\Delete\DeleteServiceSubmission;
 use App\UseCases\ServiceSubmission\Delete\DeleteServiceSubmissionInput;
+use App\UseCases\ServiceSubmission\DeleteMedia\DeleteMediaServiceSubmission;
+use App\UseCases\ServiceSubmission\DeleteMedia\DeleteMediaServiceSubmissionInput;
 use App\UseCases\ServiceSubmission\Update\UpdateServiceSubmission;
 use App\UseCases\ServiceSubmission\Update\UpdateServiceSubmissionInput;
 use Illuminate\Http\JsonResponse;
@@ -87,6 +89,15 @@ class ServiceSubmissionController extends Controller
         $input = new DeleteServiceSubmissionInput((int) $request->route('submissionId'));
 
         ($deleteServiceSubmission)($input);
+
+        return response()->noContent();
+    }
+
+    public function destroyMedia(Request $request, DeleteMediaServiceSubmission $deleteMediaServiceSubmission): Response
+    {
+        $input = new DeleteMediaServiceSubmissionInput((int) $request->route('submissionId'), (int) $request->route('mediaId'));
+
+        ($deleteMediaServiceSubmission)($input);
 
         return response()->noContent();
     }

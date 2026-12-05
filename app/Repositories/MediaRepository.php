@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\Media;
+use App\Models\ServiceSubmission;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 
@@ -43,5 +44,15 @@ class MediaRepository
     public function deleteByIds(array $mediaIds): bool
     {
         return Media::query()->whereIn('id', $mediaIds)->delete();
+    }
+
+    public function deleteById(int $mediaId): bool
+    {
+        return Media::query()->where('id', $mediaId)->delete();
+    }
+
+    public function getByIdWithSubmissionId(int $id, ServiceSubmission $submission): ?Media
+    {
+        return Media::query()->whereMorphedTo('mediable', $submission)->find($id);
     }
 }

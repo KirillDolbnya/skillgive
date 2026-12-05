@@ -20,6 +20,7 @@ Route::prefix('service-submissions')->middleware(['auth:sanctum'])->group(functi
         Route::post('', 'store')->middleware('idempotent');
         Route::patch('{submissionId}', 'update');
         Route::delete('{submissionId}', 'destroy');
+        Route::delete('{submissionId}/media/{mediaId}', 'destroyMedia')->whereNumber(['submissionId', 'mediaId']);
     });
 });
 
