@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\ServiceSubmissionController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
@@ -26,14 +27,20 @@ Route::prefix('service-submissions')->middleware(['auth:sanctum'])->group(functi
     });
 });
 
+Route::prefix('services')->middleware(['auth:sanctum'])->group(function () {
+    Route::controller(ServiceController::class)->group(function () {
+        Route::get('', 'index');
+    });
+});
+
 Route::prefix('media')->middleware(['auth:sanctum'])->group(function () {
     Route::controller(MediaController::class)->group(function () {
         Route::post('', 'store')->middleware('idempotent');
     });
 });
 
-Route::prefix('categories')->group(function () {
+Route::prefix('categories')->middleware(['auth:sanctum'])->group(function () {
     Route::controller(CategoryController::class)->group(function () {
         Route::get('', 'index');
     });
-})->middleware(['auth:sanctum']);
+});

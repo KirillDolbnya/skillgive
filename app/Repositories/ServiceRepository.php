@@ -3,6 +3,8 @@
 namespace App\Repositories;
 
 use App\Models\Service;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class ServiceRepository
 {
@@ -46,5 +48,23 @@ class ServiceRepository
         $service->update(['is_locked' => false]);
 
         return $service;
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, Service>
+     */
+    public function getAll(?int $categoryId = null, ?int $minPrice = null, ?int $maxPrice = null, ?string $search = null): LengthAwarePaginator
+    {
+        return Service::query()
+            ->with('category')
+            ->when($categoryId !== null, fn (Builder $query) => $query->where('category_id', $categoryId))
+            ->when($minPrice !== null, fn (Builder $query) => $query->where('price', '>=', $minPrice))
+            ->when($maxPrice !== null, fn (Builder $query) => $query->where('price', '<=', $maxPrice))
+            ->when($search !== null && $search !== '', function (Builder $query) use ($search) {
+                $query->where(function (Builder $query) use ($search) {
+                    $query->where('title', 'like', '%'.$search.'%')
+                        ->orWhere('description', 'like', '%'.$search.'%');
+                });
+            })->orderBy('id', 'desc')->paginate(15);
     }
 }
