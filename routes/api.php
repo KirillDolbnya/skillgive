@@ -18,8 +18,8 @@ Route::prefix('users')->group(function () {
 Route::prefix('service-submissions')->middleware(['auth:sanctum'])->group(function () {
     Route::controller(ServiceSubmissionController::class)->group(function () {
         Route::post('', 'store')->middleware('idempotent');
-        Route::patch('{submissionId}', 'update');
-        Route::delete('{submissionId}', 'destroy');
+        Route::patch('{submissionId}', 'update')->whereNumber('submissionId');
+        Route::delete('{submissionId}', 'destroy')->whereNumber('submissionId');
         Route::delete('{submissionId}/media/{mediaId}', 'destroyMedia')->whereNumber(['submissionId', 'mediaId']);
     });
 });
