@@ -2,9 +2,7 @@
 
 namespace App\Exceptions;
 
-use Exception;
-
-class CategoryNotFoundException extends Exception
+class CategoryNotFoundException extends DomainException
 {
     public function __construct(string $message = 'Категория не найдена', int $code = 404)
     {

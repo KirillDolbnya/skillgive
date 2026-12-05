@@ -1,12 +1,6 @@
 <?php
 
-use App\Exceptions\CategoryNotFoundException;
-use App\Exceptions\IdempotencyKeyReusedException;
-use App\Exceptions\MediaLimitExceededException;
-use App\Exceptions\MediaNotFoundException;
-use App\Exceptions\MissingIdempotencyKeyException;
-use App\Exceptions\ServiceLockedException;
-use App\Exceptions\ServiceNotFoundException;
+use App\Exceptions\DomainException;
 use App\Http\Middleware\IdempotencyKeyMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -31,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        $exceptions->render(fn (MissingIdempotencyKeyException|CategoryNotFoundException|ServiceNotFoundException|MediaNotFoundException|ServiceLockedException|IdempotencyKeyReusedException|MediaLimitExceededException $e): JsonResponse => response()->json([
+        $exceptions->render(fn (DomainException $e): JsonResponse => response()->json([
             'message' => $e->getMessage(),
         ], $e->getCode()));
     })->create();

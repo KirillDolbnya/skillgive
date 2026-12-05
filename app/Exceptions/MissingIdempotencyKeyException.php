@@ -2,9 +2,7 @@
 
 namespace App\Exceptions;
 
-use Exception;
-
-class MissingIdempotencyKeyException extends Exception
+class MissingIdempotencyKeyException extends DomainException
 {
     public function __construct(string $message = 'Заголовок X-Idempotency-Key обязателен', int $code = 400)
     {

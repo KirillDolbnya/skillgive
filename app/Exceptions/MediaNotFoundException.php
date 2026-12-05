@@ -2,9 +2,7 @@
 
 namespace App\Exceptions;
 
-use Exception;
-
-class MediaNotFoundException extends Exception
+class MediaNotFoundException extends DomainException
 {
     public function __construct(string $message = 'Файл не найден', int $code = 404)
     {

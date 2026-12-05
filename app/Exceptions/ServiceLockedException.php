@@ -2,9 +2,7 @@
 
 namespace App\Exceptions;
 
-use Exception;
-
-class ServiceLockedException extends Exception
+class ServiceLockedException extends DomainException
 {
     public function __construct(string $message = 'Данная услуга уже находится на модерации', int $code = 409)
     {

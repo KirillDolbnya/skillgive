@@ -2,9 +2,7 @@
 
 namespace App\Exceptions;
 
-use Exception;
-
-class ServiceNotFoundException extends Exception
+class ServiceNotFoundException extends DomainException
 {
     public function __construct(string $message = 'Услуга не найдена', int $code = 404)
     {
