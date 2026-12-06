@@ -1,4 +1,5 @@
 import '../css/app.css';
+import '../css/management.css';
 
 import { createApp } from 'vue';
 import App from './App.vue';

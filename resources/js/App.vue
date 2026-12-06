@@ -3,30 +3,95 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import BottomNavigation from './components/BottomNavigation.vue';
 import HomeView from './views/HomeView.vue';
 import PlaceholderView from './views/PlaceholderView.vue';
+import ProfileView from './views/ProfileView.vue';
+import MyServicesView from './views/MyServicesView.vue';
+import SubmissionsView from './views/SubmissionsView.vue';
+import ServiceFormView from './views/ServiceFormView.vue';
+import ManagementDetailView from './views/ManagementDetailView.vue';
+import CatalogView from './views/CatalogView.vue';
+import CatalogDetailView from './views/CatalogDetailView.vue';
 import { setupTelegram } from './lib/telegram.js';
 import { useTelegramAuth } from './composables/useTelegramAuth.js';
+import { readAppRoute } from './lib/launchRoute.js';
 
-const pages = {
-    '/': { title: 'Главная', tab: 'home' },
-    '/offer': { title: 'Предложить услугу', icon: 'offer', description: 'Здесь можно будет добавить описание услуги и указать цену.' },
-    '/catalog': { title: 'Каталог услуг', tab: 'catalog', icon: 'catalog', description: 'Здесь появятся предложения других студентов.' },
-    '/chats': { title: 'Чаты', tab: 'chats', icon: 'chats', description: 'Здесь можно будет обсудить услуги и договориться о деталях.' },
-    '/profile': { title: 'Профиль', tab: 'profile', icon: 'profile', description: 'Здесь будут твой профиль и твои услуги.' },
-};
+const home = { title: 'Главная', tab: 'home', component: HomeView };
+const pages = new Map([
+    ['/', home],
+    ['/profile', { title: 'Профиль', tab: 'profile', component: ProfileView, management: true, back: '/' }],
+    ['/my-services', { title: 'Мои услуги', tab: 'profile', component: MyServicesView, management: true, back: '/profile' }],
+    ['/submissions', { title: 'Заявки', tab: 'profile', component: SubmissionsView, management: true, back: '/profile' }],
+    ['/catalog', { title: 'Каталог услуг', tab: 'catalog', component: CatalogView, management: true }],
+    ['/chats', { title: 'Чаты', tab: 'chats', icon: 'chats', description: 'Здесь можно будет обсудить услуги и договориться о деталях.', component: PlaceholderView, back: '/' }],
+]);
+const offerBackPaths = new Map([
+    ['services', '/my-services'],
+    ['profile', '/profile'],
+    ['submissions', '/submissions'],
+]);
 
-const currentPath = ref(window.location.hash.slice(1) || '/');
-const page = computed(() => pages[currentPath.value] || pages['/']);
-const isHome = computed(() => page.value === pages['/']);
+const locationHash = ref(readAppRoute(window.location));
+const page = computed(() => {
+    const [path, query] = locationHash.value.split('?');
+    if (path === '/offer') {
+        const from = new URLSearchParams(query).get('from');
+        const back = offerBackPaths.get(from) || '/';
+        return { title: 'Новая услуга', component: ServiceFormView, management: true, back, form: { backHref: `#${back}` } };
+    }
+
+    const catalogMatch = /^\/catalog\/([1-9]\d*)$/.exec(path);
+    if (catalogMatch && Number.isSafeInteger(Number(catalogMatch[1]))) {
+        return { title: 'Услуга', tab: 'catalog', component: CatalogDetailView, management: true, back: '/catalog', catalogDetailId: catalogMatch[1] };
+    }
+
+    const match = /^\/(my-services|submissions)\/([1-9]\d*)(?:\/(edit|price))?$/.exec(path);
+    if (!match) return pages.get(path) || home;
+
+    const [, section, id, action] = match;
+    const isService = section === 'my-services';
+    if (action === 'price' && !isService) return pages.get('/submissions');
+
+    if (action) {
+        const form = isService ? { serviceId: id, priceOnly: action === 'price' } : { submissionId: id };
+        const title = action === 'price' ? 'Изменить цену' : isService ? 'Редактировать услугу' : 'Редактировать заявку';
+        return { title, component: ServiceFormView, management: true, back: `/${section}/${id}`, form };
+    }
+
+    return {
+        title: isService ? 'Моя услуга' : 'Заявка',
+        component: ManagementDetailView,
+        management: true,
+        back: `/${section}`,
+        detail: { id, kind: isService ? 'service' : 'submission' },
+    };
+});
+
 const main = ref(null);
 const telegram = setupTelegram();
-const { status, user, error, retry } = useTelegramAuth({ initData: telegram.initData });
+const auth = useTelegramAuth({ initData: telegram.initData });
+const status = auth.status;
+const user = auth.user;
+const showNavigation = computed(() => status.value === 'authenticated' && Boolean(page.value.tab));
+const viewProps = computed(() => {
+    const active = page.value;
+    if (active.form) return active.form;
+    if (active.detail) return active.detail;
+    if (active.catalogDetailId) return { id: active.catalogDetailId };
+    if (active.component === ProfileView) return { user: user.value };
+    if (active.component === PlaceholderView) return { page: active };
+    return {};
+});
 
 function readLocation() {
-    currentPath.value = window.location.hash.slice(1) || '/';
+    locationHash.value = readAppRoute(window.location);
 }
 
-function goHome() {
-    window.location.hash = '/';
+function navigateBack() {
+    window.location.hash = page.value.back || '/';
+}
+
+function onSaved(id) {
+    const destination = id ? `#/submissions/${id}` : '#/submissions';
+    window.location.replace(destination);
 }
 
 window.addEventListener('hashchange', readLocation);
@@ -34,9 +99,9 @@ window.addEventListener('hashchange', readLocation);
 watch([page, status], async () => {
     const authenticated = status.value === 'authenticated';
     document.title = authenticated
-        ? (isHome.value ? 'Скиллгив — биржа студенческих навыков' : `${page.value.title} — Скиллгив`)
+        ? (page.value === home ? 'Скиллгив — биржа студенческих навыков' : `${page.value.title} — Скиллгив`)
         : 'Вход — Скиллгив';
-    telegram.setBackButton(authenticated && !isHome.value ? goHome : null);
+    telegram.setBackButton(authenticated && page.value.back ? navigateBack : null);
     await nextTick();
     window.scrollTo({ top: 0, behavior: 'instant' });
     main.value?.querySelector('h1')?.focus({ preventScroll: true });
@@ -50,26 +115,24 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="app-shell">
-        <main id="main-content" ref="main" class="main-content">
+        <main id="main-content" ref="main" :class="status === 'authenticated' && page.management
+            ? ['management-main', { 'management-main--with-nav': showNavigation }]
+            : 'main-content'">
             <section v-if="status === 'loading'" class="auth-screen" role="status">
                 <span class="loading-indicator" aria-hidden="true"></span>
                 <h1 tabindex="-1">Входим в Скиллгив…</h1>
             </section>
             <section v-else-if="status === 'error'" class="auth-screen">
                 <h1 tabindex="-1">Не удалось войти</h1>
-                <p role="alert">{{ error }}</p>
-                <button class="primary-link" type="button" @click="retry">Попробовать снова</button>
+                <p role="alert">{{ auth.error.value }}</p>
+                <button class="primary-link" type="button" @click="auth.retry">Попробовать снова</button>
             </section>
             <template v-else-if="status === 'authenticated'">
-                <HomeView v-if="isHome" />
-                <PlaceholderView
-                    v-else
-                    :page="page"
-                    :user="page.tab === 'profile' ? user : null"
-                />
+                <ServiceFormView v-if="page.form" :key="locationHash" v-bind="viewProps" @saved="onSaved" />
+                <component :is="page.component" v-else :key="locationHash" v-bind="viewProps" />
             </template>
         </main>
 
-        <BottomNavigation v-if="status === 'authenticated'" :active-tab="page.tab" />
+        <BottomNavigation v-if="showNavigation" :active-tab="page.tab" />
     </div>
 </template>
