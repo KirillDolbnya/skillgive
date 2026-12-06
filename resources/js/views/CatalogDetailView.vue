@@ -1,15 +1,21 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { getService } from '../services/catalog.js';
+import { getService, respondToService } from '../services/catalog.js';
+import { createIdempotencyKey } from '../lib/idempotency.js';
 import backIcon from '../../images/icons/catalog/back.svg';
 
-const props = defineProps({ id: { type: String, required: true } });
+const props = defineProps({
+    id: { type: String, required: true },
+    user: { type: Object, default: null },
+});
 
 const service = ref(null);
 const loading = ref(true);
 const loadError = ref('');
 const activePhoto = ref(0);
 const photoFailed = ref(false);
+const responding = ref(false);
+const responseError = ref('');
 const thumbnailStrip = ref(null);
 const thumbnailButtons = ref([]);
 const money = new Intl.NumberFormat('ru-RU');
@@ -17,6 +23,7 @@ let controller = null;
 let sequence = 0;
 let disposed = false;
 let touchStartX = null;
+let responseIntent = null;
 
 const photos = computed(() => (Array.isArray(service.value?.images) ? service.value.images : [])
     .filter(image => typeof image?.url === 'string' && image.url.trim())
@@ -38,6 +45,14 @@ const performerInitial = computed(() => {
     const name = typeof performer.value?.name === 'string' ? performer.value.name.trim() : '';
     return name ? Array.from(name)[0].toLocaleUpperCase('ru-RU') : '?';
 });
+const isOwnService = computed(() => {
+    const viewerId = Number(props.user?.id);
+    const ownerId = Number(performer.value?.id);
+    return Number.isSafeInteger(viewerId) && viewerId > 0
+        && Number.isSafeInteger(ownerId) && ownerId > 0 && viewerId === ownerId;
+});
+const isResponded = computed(() => service.value?.is_responded === true
+    || (Number.isSafeInteger(service.value?.response_id) && service.value.response_id > 0));
 const price = computed(() => {
     const value = Number(service.value?.price);
     return Number.isFinite(value) ? `${money.format(value)} ₽` : 'Цена не указана';
@@ -77,6 +92,26 @@ function onGalleryTouchEnd(event) {
     if (Math.abs(delta) < 36) return;
     if (delta < 0) showNextPhoto();
     else showPreviousPhoto();
+}
+
+async function respond() {
+    if (!service.value || responding.value || isResponded.value || isOwnService.value) return;
+    responseError.value = '';
+    responding.value = true;
+
+    try {
+        if (!responseIntent || responseIntent.serviceId !== String(service.value.id)) {
+            responseIntent = { serviceId: String(service.value.id), key: createIdempotencyKey() };
+        }
+        const response = await respondToService(service.value.id, { idempotencyKey: responseIntent.key });
+        service.value.is_responded = true;
+        service.value.response_id = response.id;
+        responseIntent = null;
+    } catch (error) {
+        responseError.value = error?.message || 'Не удалось отправить отклик. Попробуй ещё раз.';
+    } finally {
+        responding.value = false;
+    }
 }
 
 async function load() {
@@ -207,7 +242,21 @@ onBeforeUnmount(() => {
             </div>
 
             <footer class="catalog-detail-footer">
-                <button class="catalog-detail-respond" type="button">Откликнуться</button>
+                <button
+                    class="catalog-detail-respond"
+                    type="button"
+                    :disabled="responding || isResponded || isOwnService"
+                    @click="respond"
+                >{{ isOwnService ? 'Ваша услуга' : isResponded ? 'Отклик отправлен' : responding ? 'Отправляем…' : 'Откликнуться' }}</button>
+                <p v-if="responseError" class="catalog-detail-response-message catalog-detail-response-message--error" role="alert">
+                    {{ responseError }}
+                </p>
+                <p v-else-if="isOwnService" class="catalog-detail-response-message">
+                    На свою услугу нельзя откликнуться.
+                </p>
+                <p v-else-if="isResponded" class="catalog-detail-response-message" role="status">
+                    Исполнитель получит уведомление в Telegram.
+                </p>
             </footer>
         </template>
     </article>
@@ -257,7 +306,10 @@ onBeforeUnmount(() => {
 .catalog-detail-description > p { padding-top: 5px; color: var(--color-muted); font-size: 13px; line-height: 20px; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
 .catalog-detail-footer { position: sticky; z-index: 2; bottom: calc(73px + var(--content-bottom)); min-height: 99px; margin: auto calc(-1 * var(--management-right)) 0 calc(-1 * var(--management-left)); padding: 11px var(--management-right) 12px var(--management-left); border-top: 1px solid var(--color-divider); background: #fff; }
 .catalog-detail-respond { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; padding: 1px 6px; border: 0; border-radius: 13px; background: var(--color-yellow); color: var(--color-ink); font-size: 14px; line-height: 20px; font-weight: 800; }
-.catalog-detail-respond:active { filter: brightness(0.96); }
+.catalog-detail-respond:disabled { opacity: .68; cursor: default; }
+.catalog-detail-response-message { padding-top: 6px; color: var(--color-muted); font-size: 11px; line-height: 16px; text-align: center; }
+.catalog-detail-response-message--error { color: #8d3540; }
+.catalog-detail-respond:active:not(:disabled) { filter: brightness(0.96); }
 .catalog-detail-state { padding-top: 22px; color: var(--color-muted); font-size: 13px; line-height: 20px; font-weight: 500; }
 .catalog-detail-error { display: grid; gap: 14px; padding-top: 22px; }
 .catalog-detail-error h1 { font-size: 24px; line-height: 30px; letter-spacing: -0.8px; font-weight: 800; }

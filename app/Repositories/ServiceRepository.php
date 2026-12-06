@@ -3,7 +3,9 @@
 namespace App\Repositories;
 
 use App\Models\Service;
+use App\Models\ServiceResponse;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -54,10 +56,17 @@ class ServiceRepository
     /**
      * @return LengthAwarePaginator<int, Service>
      */
-    public function getAll(?int $categoryId = null, ?int $minPrice = null, ?int $maxPrice = null, ?string $search = null): LengthAwarePaginator
+    public function getAll(?int $currentUserId = null, ?int $categoryId = null, ?int $minPrice = null, ?int $maxPrice = null, ?string $search = null): LengthAwarePaginator
     {
         return Service::query()
             ->with(['category', 'user'])
+            ->when($currentUserId !== null, function (Builder $query) use ($currentUserId) {
+                return $query->with([
+                    'serviceResponses' => function (HasMany $q) use ($currentUserId) {
+                        return $q->where('user_id', $currentUserId);
+                    },
+                ]);
+            })
             ->when($categoryId !== null, fn (Builder $query) => $query->where('category_id', $categoryId))
             ->when($minPrice !== null, fn (Builder $query) => $query->where('price', '>=', $minPrice))
             ->when($maxPrice !== null, fn (Builder $query) => $query->where('price', '<=', $maxPrice))
@@ -69,9 +78,15 @@ class ServiceRepository
             })->orderByDesc('id')->paginate(15);
     }
 
-    public function getById(int $id): ?Service
+    public function getById(int $id, ?int $currentUserId = null): ?Service
     {
-        return Service::query()->with(['category', 'media', 'user'])->where('id', $id)->first();
+        return Service::query()->with(['category', 'media', 'user'])->when($currentUserId !== null, function (Builder $query) use ($currentUserId) {
+            $query->with([
+                'serviceResponses' => function (HasMany $q) use ($currentUserId) {
+                    return $q->where('user_id', $currentUserId);
+                },
+            ]);
+        })->where('id', $id)->first();
     }
 
     /**
@@ -85,5 +100,13 @@ class ServiceRepository
     public function getByIdWithUserId(int $serviceId, int $userId): ?Service
     {
         return Service::query()->with(['category', 'media'])->where('id', $serviceId)->where('user_id', $userId)->first();
+    }
+
+    public function createServiceResponse(int $serviceId, int $userId): ServiceResponse
+    {
+        return ServiceResponse::query()->firstOrCreate([
+            'service_id' => $serviceId,
+            'user_id' => $userId,
+        ]);
     }
 }

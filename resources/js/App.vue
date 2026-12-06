@@ -75,8 +75,9 @@ const viewProps = computed(() => {
     const active = page.value;
     if (active.form) return active.form;
     if (active.detail) return active.detail;
-    if (active.catalogDetailId) return { id: active.catalogDetailId };
+    if (active.catalogDetailId) return { id: active.catalogDetailId, user: user.value };
     if (active.component === ProfileView) return { user: user.value };
+    if (active.component === CatalogView) return { user: user.value };
     if (active.component === PlaceholderView) return { page: active };
     return {};
 });

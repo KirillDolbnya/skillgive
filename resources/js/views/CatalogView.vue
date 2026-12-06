@@ -10,13 +10,14 @@ const cached = {
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import CatalogFilterSheet from '../components/CatalogFilterSheet.vue';
 import { listCategories } from '../services/management.js';
-import { listServices } from '../services/catalog.js';
+import { listServices, respondToService, withKnownServiceResponse } from '../services/catalog.js';
+import { createIdempotencyKey } from '../lib/idempotency.js';
 import filterIcon from '../../images/icons/catalog/filter.svg';
 import rightIcon from '../../images/icons/catalog/right.svg';
 
 const filters = ref({ ...cached.filters });
 const searchDraft = ref(cached.filters.search || '');
-const services = ref([...cached.services]);
+const services = ref(cached.services.map(withKnownServiceResponse));
 const meta = ref(cached.meta);
 const loading = ref(!cached.loaded);
 const loadingMore = ref(false);
@@ -28,10 +29,14 @@ const categoriesLoading = ref(false);
 const categoriesError = ref('');
 const money = new Intl.NumberFormat('ru-RU');
 const plurals = new Intl.PluralRules('ru-RU');
+const props = defineProps({ user: { type: Object, default: null } });
 let listController;
 let categoryController;
 let requestId = 0;
 let searchTimer;
+const respondingIds = ref(new Set());
+const responseErrors = ref({});
+const responseIntents = new Map();
 
 const countLabel = computed(() => {
     if (!meta.value) return loading.value ? 'Загрузка…' : '0 услуг';
@@ -79,6 +84,60 @@ function uniqueServices(items) {
     return [...new Map(items.map((service) => [service.id, service])).values()];
 }
 
+function isOwnService(service) {
+    const viewerId = Number(props.user?.id);
+    const ownerId = Number(service?.user?.id);
+    return Number.isSafeInteger(viewerId) && viewerId > 0
+        && Number.isSafeInteger(ownerId) && ownerId > 0 && viewerId === ownerId;
+}
+
+function isResponded(service) {
+    return service?.is_responded === true || (Number.isSafeInteger(service?.response_id) && service.response_id > 0);
+}
+
+function isResponding(serviceId) {
+    return respondingIds.value.has(String(serviceId));
+}
+
+function setResponding(serviceId, value) {
+    const next = new Set(respondingIds.value);
+    if (value) next.add(String(serviceId));
+    else next.delete(String(serviceId));
+    respondingIds.value = next;
+}
+
+function responseLabel(service) {
+    if (isOwnService(service)) return 'Ваша услуга';
+    if (isResponded(service)) return 'Отклик отправлен';
+    return isResponding(service.id) ? 'Отправляем…' : 'Откликнуться';
+}
+
+async function respond(service) {
+    if (!service || isResponded(service) || isOwnService(service) || isResponding(service.id)) return;
+    const serviceId = String(service.id);
+    const nextErrors = { ...responseErrors.value };
+    delete nextErrors[serviceId];
+    responseErrors.value = nextErrors;
+    setResponding(serviceId, true);
+
+    try {
+        const intent = responseIntents.get(serviceId) || { key: createIdempotencyKey() };
+        responseIntents.set(serviceId, intent);
+        const result = await respondToService(service.id, { idempotencyKey: intent.key });
+        service.is_responded = true;
+        service.response_id = result.id;
+        responseIntents.delete(serviceId);
+        cached.services = services.value.map(withKnownServiceResponse);
+    } catch (error) {
+        responseErrors.value = {
+            ...responseErrors.value,
+            [serviceId]: error?.message || 'Не удалось отправить отклик. Попробуй ещё раз.',
+        };
+    } finally {
+        setResponding(serviceId, false);
+    }
+}
+
 async function loadFirst() {
     listController?.abort();
     listController = new AbortController();
@@ -90,7 +149,7 @@ async function loadFirst() {
     try {
         const response = await listServices({ ...filters.value, page: 1 }, { signal: listController.signal });
         if (current !== requestId) return;
-        services.value = uniqueServices(response.data);
+        services.value = uniqueServices(response.data.map(withKnownServiceResponse));
         meta.value = response.meta;
         Object.assign(cached, {
             filters: { ...filters.value }, services: [...services.value], meta: response.meta, loaded: true,
@@ -113,7 +172,7 @@ async function loadMore() {
     try {
         const response = await listServices({ ...filters.value, page: meta.value.current_page + 1 }, { signal: listController.signal });
         if (current !== requestId) return;
-        services.value = uniqueServices([...services.value, ...response.data]);
+        services.value = uniqueServices([...services.value, ...response.data.map(withKnownServiceResponse)]);
         meta.value = response.meta;
         Object.assign(cached, { services: [...services.value], meta: response.meta, loaded: true });
     } catch (error) {
@@ -241,7 +300,18 @@ onBeforeUnmount(() => {
                             </span>
                             <span class="catalog-card-description">{{ service.description }}</span>
                         </a>
-                        <button type="button" class="catalog-respond">Откликнуться</button>
+                        <button
+                            type="button"
+                            class="catalog-respond"
+                            :disabled="isOwnService(service) || isResponded(service) || isResponding(service.id)"
+                            @click="respond(service)"
+                        >{{ responseLabel(service) }}</button>
+                        <p v-if="responseErrors[String(service.id)]" class="catalog-response-message catalog-response-message--error" role="alert">
+                            {{ responseErrors[String(service.id)] }}
+                        </p>
+                        <p v-else-if="isResponded(service)" class="catalog-response-message" role="status">
+                            Исполнитель получит уведомление в Telegram.
+                        </p>
                     </article>
                 </div>
 
@@ -296,6 +366,9 @@ onBeforeUnmount(() => {
 .catalog-card-author { color: var(--color-ink); text-decoration: underline; text-underline-offset: 2px; }
 .catalog-card-description { display: -webkit-box; min-height: 69px; overflow: hidden; color: var(--color-muted); font-size: 14px; line-height: 23px; font-weight: 400; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
 .catalog-respond { min-height: 44px; width: 100%; padding: 10px; border: 0; border-radius: 11px; background: var(--color-yellow); color: var(--color-ink); font-size: 13px; line-height: 18px; font-weight: 700; }
+.catalog-respond:disabled { opacity: .68; cursor: default; }
+.catalog-response-message { color: var(--color-muted); font-size: 11px; line-height: 16px; text-align: center; }
+.catalog-response-message--error { color: #8d3540; }
 .catalog-pagination { display: flex; flex-direction: column; gap: 7px; margin-top: 15px; padding-bottom: 18px; }
 .catalog-secondary-button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #d9e3f1; border-radius: 11px; background: #fff; color: var(--color-ink); font-size: 13px; line-height: 18px; font-weight: 700; }
 .catalog-secondary-button:disabled { opacity: .6; cursor: default; }
@@ -304,6 +377,6 @@ onBeforeUnmount(() => {
 .catalog-state { display: flex; flex-direction: column; align-items: center; gap: 9px; margin-top: 13px; padding: 28px 8px; color: var(--color-muted); font-size: 13px; line-height: 20px; text-align: center; }
 .catalog-state--error { color: #8d3540; }
 .catalog-state .catalog-secondary-button { margin-top: 8px; }
-.catalog-respond:active, .catalog-secondary-button:active:not(:disabled), .catalog-filter-button:active { filter: brightness(.97); }
+.catalog-respond:active:not(:disabled), .catalog-secondary-button:active:not(:disabled), .catalog-filter-button:active { filter: brightness(.97); }
 @media (max-width: 359px) { .catalog-header h1 { font-size: 28px; } .catalog-header > p { font-size: 13px; } }
 </style>

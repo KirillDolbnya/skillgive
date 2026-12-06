@@ -18,13 +18,15 @@ class QueryDetailService
      */
     public function __invoke(QueryDetailServiceInput $input): QueryDetailServiceOutput
     {
-        $service = $this->serviceRepository->getById($input->id);
+        $user = auth('api')->user();
+
+        $service = $this->serviceRepository->getById($input->id, $user->id);
 
         if ($service === null) {
             throw new ServiceNotFoundException;
         }
 
-        $user = [
+        $userData = [
             'id' => $service->user->id,
             'name' => $service->user->name ?? 'Пользователь #'.$service->user->id,
         ];
@@ -42,14 +44,20 @@ class QueryDetailService
             ];
         })->sortBy('sort_order')->values()->all();
 
+        $response = $service->serviceResponses->first();
+        $isResponded = $response !== null;
+        $responseId = $response?->id;
+
         return new QueryDetailServiceOutput(
             $service->id,
             $service->title,
             $service->description,
             $service->price,
-            $user,
+            $userData,
             $category,
-            $images
+            $images,
+            $isResponded,
+            $responseId
         );
     }
 }

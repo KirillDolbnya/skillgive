@@ -13,6 +13,8 @@ use App\UseCases\Service\QueryDetail\QueryDetailService;
 use App\UseCases\Service\QueryDetail\QueryDetailServiceInput;
 use App\UseCases\Service\QueryList\QueryListService;
 use App\UseCases\Service\QueryList\QueryListServiceInput;
+use App\UseCases\Service\Response\ResponseService;
+use App\UseCases\Service\Response\ResponseServiceInput;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -59,6 +61,8 @@ class ServiceController extends Controller
             'user_id' => $output->user,
             'category' => $output->category,
             'images' => $output->images,
+            'is_responded' => $output->isResponded,
+            'response_id' => $output->responseId,
         ]);
     }
 
@@ -84,5 +88,20 @@ class ServiceController extends Controller
         ($deleteMediaService)($input);
 
         return response()->noContent();
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function respond(Request $request, ResponseService $responseService): JsonResponse
+    {
+        $input = new ResponseServiceInput((int) $request->route('serviceId'));
+
+        $output = ($responseService)($input);
+
+        return response()->json([
+            'id' => $output->id,
+            'service_id' => $output->serviceId,
+        ]);
     }
 }

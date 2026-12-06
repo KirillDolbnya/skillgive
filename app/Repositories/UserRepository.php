@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class UserRepository
@@ -25,8 +26,19 @@ class UserRepository
         return User::query()->find($id);
     }
 
-    public function getByIdWithServices(int $userId): ?User
+    public function getByIdWithServices(int $userId, ?int $currentUserId = null): ?User
     {
-        return User::query()->with(['services' => fn (HasMany $query) => $query->with('category')])->find($userId);
+        return User::query()
+            ->with([
+                'services' => function (HasMany $query) use ($currentUserId) {
+                    $query->with('category')
+                        ->when($currentUserId !== null, function (Builder $q) use ($currentUserId) {
+                            $q->with([
+                                'serviceResponses' => fn (HasMany $r) => $r->where('user_id', $currentUserId),
+                            ]);
+                        });
+                },
+            ])
+            ->find($userId);
     }
 }
