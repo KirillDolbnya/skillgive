@@ -16,6 +16,7 @@ Route::prefix('users')->group(function () {
 
         Route::prefix('me')->middleware(['auth:sanctum'])->group(function () {
             Route::get('services', 'services');
+            Route::get('services/{serviceId}', 'showService')->whereNumber('serviceId');
         });
     });
 });

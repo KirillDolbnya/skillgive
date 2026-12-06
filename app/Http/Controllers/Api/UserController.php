@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ServiceNotFoundException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AuthUserRequest;
 use App\UseCases\Auth\SignIn\SignIn;
 use App\UseCases\Auth\SignIn\SignInInput;
+use App\UseCases\Service\QueryMyDetail\QueryMyDetailService;
+use App\UseCases\Service\QueryMyDetail\QueryMyDetailServiceInput;
 use App\UseCases\Service\QueryMyList\QueryMyListService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use SergiX44\Nutgram\Exception\InvalidDataException;
 use SergiX44\Nutgram\Nutgram;
 
@@ -56,6 +60,26 @@ class UserController extends Controller
 
         return response()->json([
             'data' => $output->services,
+        ]);
+    }
+
+    /**
+     * @throws ServiceNotFoundException
+     */
+    public function showService(Request $request, QueryMyDetailService $queryMyDetailService): JsonResponse
+    {
+        $input = new QueryMyDetailServiceInput((int) $request->route('serviceId'));
+
+        $output = ($queryMyDetailService)($input);
+
+        return response()->json([
+            'id' => $output->id,
+            'title' => $output->title,
+            'description' => $output->description,
+            'price' => $output->price,
+            'is_locked' => $output->isLocked,
+            'category' => $output->category,
+            'images' => $output->images,
         ]);
     }
 }

@@ -81,4 +81,9 @@ class ServiceRepository
     {
         return Service::query()->with('category')->where('user_id', $userId)->orderByDesc('id')->get();
     }
+
+    public function getByIdWithUserId(int $serviceId, int $userId): ?Service
+    {
+        return Service::query()->with(['category', 'media'])->where('id', $serviceId)->where('user_id', $userId)->first();
+    }
 }
