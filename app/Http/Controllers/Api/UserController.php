@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AuthUserRequest;
 use App\UseCases\Auth\SignIn\SignIn;
 use App\UseCases\Auth\SignIn\SignInInput;
+use App\UseCases\Service\QueryMyList\QueryMyListService;
 use Illuminate\Http\JsonResponse;
 use SergiX44\Nutgram\Exception\InvalidDataException;
 use SergiX44\Nutgram\Nutgram;
@@ -46,6 +47,15 @@ class UserController extends Controller
             'telegram_id' => $output->telegramId,
             'name' => filled($output->name) ? $output->name : "Пользователь #{$output->id}",
             'token' => $output->token,
+        ]);
+    }
+
+    public function services(QueryMyListService $queryMyListService): JsonResponse
+    {
+        $output = ($queryMyListService)();
+
+        return response()->json([
+            'data' => $output->services,
         ]);
     }
 }

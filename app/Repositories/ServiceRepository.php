@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\Service;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 class ServiceRepository
 {
@@ -71,5 +72,13 @@ class ServiceRepository
     public function getById(int $id): ?Service
     {
         return Service::query()->with(['category', 'media'])->where('id', $id)->first();
+    }
+
+    /**
+     * @return Collection<int, Service>
+     */
+    public function getAllByUserId(int $userId): Collection
+    {
+        return Service::query()->with('category')->where('user_id', $userId)->orderByDesc('id')->get();
     }
 }
