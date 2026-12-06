@@ -3,7 +3,7 @@ import { api } from '../services/api.js';
 
 /** Does not trust initDataUnsafe: user data is read only from the backend response. */
 export function createTelegramAuth({ initData = '', client = api } = {}) {
-    const status = shallowRef(initData ? 'loading' : 'preview');
+    const status = shallowRef(initData ? 'loading' : 'unauthenticated');
     const user = shallowRef(null);
     const error = shallowRef('');
     let pending = null;

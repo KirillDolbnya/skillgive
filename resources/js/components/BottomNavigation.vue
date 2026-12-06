@@ -4,6 +4,7 @@ import homeActiveIcon from '../../images/icons/home-active.svg';
 import catalogIcon from '../../images/icons/catalog.svg';
 import chatsIcon from '../../images/icons/chats.svg';
 import profileIcon from '../../images/icons/profile.svg';
+import profileActiveIcon from '../../images/icons/management/profile-active.svg';
 
 defineProps({ activeTab: { type: String, default: null } });
 
@@ -11,7 +12,7 @@ const items = [
     { id: 'home', label: 'Главная', href: '#/', icon: homeIcon, activeIcon: homeActiveIcon },
     { id: 'catalog', label: 'Каталог', href: '#/catalog', icon: catalogIcon },
     { id: 'chats', label: 'Чаты', href: '#/chats', icon: chatsIcon },
-    { id: 'profile', label: 'Профиль', href: '#/profile', icon: profileIcon },
+    { id: 'profile', label: 'Профиль', href: '#/profile', icon: profileIcon, activeIcon: profileActiveIcon },
 ];
 </script>
 

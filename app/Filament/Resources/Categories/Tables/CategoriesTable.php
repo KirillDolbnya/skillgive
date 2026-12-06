@@ -19,6 +19,8 @@ class CategoriesTable
                     ->label('Название')
                     ->searchable(),
                 TextColumn::make('services_count')
+                    ->counts('services')
+                    ->badge()
                     ->label('Количество услуг'),
             ])
             ->filters([

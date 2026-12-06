@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Enums;
+
+enum ServiceSubmissionStatus: string
+{
+    case Pending = 'pending';
+    case Approved = 'approved';
+    case Denied = 'denied';
+
+    public function getLabel(): string
+    {
+        return match ($this) {
+            self::Pending => 'На модерации',
+            self::Approved => 'Одобрено',
+            self::Denied => 'Отклонено',
+        };
+    }
+
+    public function getColor(): string
+    {
+        return match ($this) {
+            self::Pending => 'warning',
+            self::Approved => 'success',
+            self::Denied => 'danger',
+        };
+    }
+
+    public function canTransitionTo(self $next): bool
+    {
+        return match ($this) {
+            self::Pending => in_array($next, [self::Approved, self::Denied], true),
+            self::Approved, self::Denied => false,
+        };
+    }
+}

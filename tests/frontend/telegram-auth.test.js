@@ -14,12 +14,12 @@ function mockClient(authenticate) {
     };
 }
 
-test('browser preview does not send an authentication request', async () => {
+test('missing initData does not send an authentication request', async () => {
     let calls = 0;
     const client = mockClient(() => { calls += 1; });
     const auth = createTelegramAuth({ client });
     assert.equal(await auth.authenticate(), null);
-    assert.equal(auth.status.value, 'preview');
+    assert.equal(auth.status.value, 'unauthenticated');
     assert.equal(auth.user.value, null);
     assert.equal(calls, 0);
 });

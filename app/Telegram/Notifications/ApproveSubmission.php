@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Telegram\Notifications;
+
+use App\Telegram\Keyboards\OpenAppKeyboard;
+use SergiX44\Nutgram\Nutgram;
+
+class ApproveSubmission
+{
+    public function __construct(
+        private readonly Nutgram $bot,
+        private readonly OpenAppKeyboard $openAppKeyboard,
+    ) {}
+
+    public function handle(string $title, int $chatId, int $serviceId): void
+    {
+        $message = '✅ Ваша заявка одобрена '.$title;
+        $path = '?services_id='.$serviceId;
+
+        $this->bot->sendMessage(
+            text: $message,
+            chat_id: $chatId,
+            reply_markup: $this->openAppKeyboard->make('Открыть', $path)
+        );
+    }
+}
