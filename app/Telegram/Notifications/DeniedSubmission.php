@@ -15,7 +15,7 @@ class DeniedSubmission
     public function handle(string $title, int $chatId, int $submissionId): void
     {
         $message = '❌ Ваша заявка отклонена '.$title;
-        $path = 'submissions/'.$submissionId;
+        $path = '?submission_id='.$submissionId;
 
         $this->bot->sendMessage(
             text: $message,

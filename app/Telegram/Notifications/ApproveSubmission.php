@@ -15,7 +15,7 @@ class ApproveSubmission
     public function handle(string $title, int $chatId, int $serviceId): void
     {
         $message = '✅ Ваша заявка одобрена '.$title;
-        $path = '/services/'.$serviceId;
+        $path = '?services_id='.$serviceId;
 
         $this->bot->sendMessage(
             text: $message,
