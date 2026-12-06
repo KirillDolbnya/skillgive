@@ -10,6 +10,8 @@ use App\UseCases\Auth\SignIn\SignInInput;
 use App\UseCases\Service\QueryMyDetail\QueryMyDetailService;
 use App\UseCases\Service\QueryMyDetail\QueryMyDetailServiceInput;
 use App\UseCases\Service\QueryMyList\QueryMyListService;
+use App\UseCases\User\QueryDetailUser;
+use App\UseCases\User\QueryDetailUserInput;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use SergiX44\Nutgram\Exception\InvalidDataException;
@@ -80,6 +82,19 @@ class UserController extends Controller
             'is_locked' => $output->isLocked,
             'category' => $output->category,
             'images' => $output->images,
+        ]);
+    }
+
+    public function show(Request $request, QueryDetailUser $queryDetailUser): JsonResponse
+    {
+        $input = new QueryDetailUserInput((int) $request->route('userId'));
+
+        $output = ($queryDetailUser)($input);
+
+        return response()->json([
+            'id' => $output->id,
+            'name' => $output->name,
+            'services' => $output->services,
         ]);
     }
 }

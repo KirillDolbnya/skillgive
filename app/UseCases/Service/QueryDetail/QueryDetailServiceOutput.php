@@ -13,6 +13,7 @@ readonly class QueryDetailServiceOutput
         public string $title,
         public string $description,
         public int $price,
+        public int $userId,
         public array $category,
         public array $images,
     ) {}

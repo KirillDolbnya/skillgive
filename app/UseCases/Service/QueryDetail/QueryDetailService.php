@@ -42,6 +42,7 @@ class QueryDetailService
             $service->title,
             $service->description,
             $service->price,
+            $service->user_id,
             $category,
             $images
         );

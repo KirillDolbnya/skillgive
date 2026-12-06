@@ -13,6 +13,7 @@ Route::post('/webhook', fn (Nutgram $bot) => $bot->run());
 Route::prefix('users')->group(function () {
     Route::controller(UserController::class)->group(function () {
         Route::post('auth', 'auth');
+        Route::get('{userId}', 'show')->middleware(['auth:sanctum'])->whereNumber('userId');
 
         Route::prefix('me')->middleware(['auth:sanctum'])->group(function () {
             Route::get('services', 'services');

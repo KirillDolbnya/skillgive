@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\ServiceNotFoundException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\QueryListServiceRequest;
 use App\UseCases\Service\Delete\DeleteService;
@@ -41,6 +42,9 @@ class ServiceController extends Controller
         ]);
     }
 
+    /**
+     * @throws ServiceNotFoundException
+     */
     public function show(Request $request, QueryDetailService $queryDetailService): JsonResponse
     {
         $input = new QueryDetailServiceInput((int) $request->route('serviceId'));
@@ -52,6 +56,7 @@ class ServiceController extends Controller
             'title' => $output->title,
             'description' => $output->description,
             'price' => $output->price,
+            'user_id' => $output->userId,
             'category' => $output->category,
             'images' => $output->images,
         ]);
