@@ -1,4 +1,7 @@
 import { api, ApiError } from './api.js';
+import { idempotencyHeaders } from '../lib/idempotency.js';
+
+const knownServiceResponses = new Map();
 
 const empty = (value) => value === undefined || value === null
     || (typeof value === 'string' && value.trim() === '');
@@ -57,6 +60,11 @@ function validPagination(meta) {
         && typeof meta.has_more_pages === 'boolean';
 }
 
+export function withKnownServiceResponse(service) {
+    const known = knownServiceResponses.get(String(service?.id));
+    return known ? { ...service, ...known } : service;
+}
+
 /** Catalog responses keep Laravel's data/meta and field names, without extra detail requests. */
 export function createCatalogApi(client = api) {
     async function listServices(filters = {}, { signal } = {}) {
@@ -78,8 +86,28 @@ export function createCatalogApi(client = api) {
         return client.request(`/users/${resourceId(userId)}`, { signal });
     }
 
-    return { listServices, getService, getPerformer };
+    async function respondToService(id, { idempotencyKey, signal } = {}) {
+        const serviceId = resourceId(id);
+        const response = await client.request(`/services/${serviceId}/responses`, {
+            method: 'POST',
+            headers: idempotencyHeaders(idempotencyKey),
+            signal,
+        });
+
+        if (!Number.isSafeInteger(response?.id) || response.id < 1
+            || response.service_id !== Number(serviceId)) {
+            throw new ApiError('Сервер вернул некорректный отклик. Обнови страницу и попробуй снова.', {
+                code: 'invalid_response',
+            });
+        }
+
+        const result = { id: response.id, service_id: response.service_id };
+        knownServiceResponses.set(serviceId, { is_responded: true, response_id: result.id });
+        return result;
+    }
+
+    return { listServices, getService, getPerformer, respondToService };
 }
 
 export const catalogApi = createCatalogApi();
-export const { listServices, getService, getPerformer } = catalogApi;
+export const { listServices, getService, getPerformer, respondToService } = catalogApi;
