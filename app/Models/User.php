@@ -51,4 +51,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Media::class);
     }
+
+    /**
+     * @return HasMany<ServiceResponse, $this>
+     */
+    public function serviceResponses(): HasMany
+    {
+        return $this->hasMany(ServiceResponse::class);
+    }
 }

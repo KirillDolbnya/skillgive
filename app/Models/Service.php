@@ -53,4 +53,12 @@ class Service extends Model
     {
         return $this->morphMany(Media::class, 'mediable');
     }
+
+    /**
+     * @return HasMany<ServiceResponse, $this>
+     */
+    public function serviceResponses(): HasMany
+    {
+        return $this->hasMany(ServiceResponse::class);
+    }
 }

@@ -13,9 +13,13 @@ class QueryListService
 
     public function __invoke(QueryListServiceInput $input): QueryListServiceOutput
     {
-        $paginator = $this->serviceRepository->getAll($input->categoryId, $input->minPrice, $input->maxPrice, $input->search);
+        $user = auth('api')->user();
+
+        $paginator = $this->serviceRepository->getAll($user->id, $input->categoryId, $input->minPrice, $input->maxPrice, $input->search);
 
         $services = $paginator->getCollection()->map(function (Service $service): array {
+            $response = $service->serviceResponses->first();
+
             return [
                 'id' => $service->id,
                 'title' => $service->title,
@@ -29,6 +33,8 @@ class QueryListService
                     'id' => $service->user->id,
                     'name' => $service->user->name ?? 'Пользователь #'.$service->user->id,
                 ],
+                'is_responded' => $response !== null,
+                'response_id' => $response?->id,
             ];
         })->values()->all();
 

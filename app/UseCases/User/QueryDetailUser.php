@@ -17,13 +17,17 @@ class QueryDetailUser
      */
     public function __invoke(QueryDetailUserInput $input): QueryDetailUserOutput
     {
-        $user = $this->userRepository->getByIdWithServices($input->id);
+        $authUser = auth()->user();
+
+        $user = $this->userRepository->getByIdWithServices($input->id, $authUser->id);
 
         if ($user === null) {
             throw new UserNotFoundException;
         }
 
         $services = $user->services->map(function (Service $service): array {
+            $response = $service->serviceResponses->first();
+
             return [
                 'id' => $service->id,
                 'title' => $service->title,
@@ -33,6 +37,8 @@ class QueryDetailUser
                     'id' => $service->category->id,
                     'name' => $service->category->name,
                 ],
+                'is_responded' => $response !== null,
+                'response_id' => $response?->id,
             ];
         })->values()->all();
 

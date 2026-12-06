@@ -17,5 +17,7 @@ readonly class QueryDetailServiceOutput
         public array $user,
         public array $category,
         public array $images,
+        public bool $isResponded,
+        public ?int $responseId,
     ) {}
 }

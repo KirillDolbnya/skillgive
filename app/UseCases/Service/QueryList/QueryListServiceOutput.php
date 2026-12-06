@@ -18,6 +18,8 @@ readonly class QueryListServiceOutput
      *          id: int,
      *          name: string,
      *      },
+     *     is_responded: bool,
+     *     response_id: int|null
      * }> $services
      */
     public function __construct(
