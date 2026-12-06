@@ -25,6 +25,10 @@ class QueryListService
                     'id' => $service->category->id,
                     'name' => $service->category->name,
                 ],
+                'user' => [
+                    'id' => $service->user->id,
+                    'name' => $service->user->name ?? 'Пользователь #'.$service->user->id,
+                ],
             ];
         })->values()->all();
 

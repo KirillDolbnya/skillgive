@@ -56,7 +56,7 @@ class ServiceController extends Controller
             'title' => $output->title,
             'description' => $output->description,
             'price' => $output->price,
-            'user_id' => $output->userId,
+            'user_id' => $output->user,
             'category' => $output->category,
             'images' => $output->images,
         ]);

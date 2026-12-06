@@ -15,6 +15,7 @@ readonly class UpdateServiceSubmissionOutput
         public string $serviceTitle,
         public string $description,
         public int $price,
+        public string $createdAt,
         public string $status,
         public ?array $service,
         public array $category,

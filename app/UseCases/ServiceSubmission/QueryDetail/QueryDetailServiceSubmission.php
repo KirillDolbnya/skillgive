@@ -57,6 +57,7 @@ class QueryDetailServiceSubmission
             $submission->service_title,
             $submission->description,
             $submission->price,
+            $submission->created_at->toISOString(),
             $submission->status->value,
             $submission->rejection_reason,
             $serviceData,

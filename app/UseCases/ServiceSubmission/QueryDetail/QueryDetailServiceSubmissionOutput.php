@@ -27,6 +27,7 @@ readonly class QueryDetailServiceSubmissionOutput
         public string $serviceTitle,
         public string $description,
         public int $price,
+        public string $createdAt,
         public string $status,
         public ?string $rejection_reason,
         public ?array $service,

@@ -11,6 +11,7 @@ readonly class QueryListServiceSubmissionOutput
      *     service_title: string,
      *     description: string,
      *     price: int,
+     *     created_at: string,
      *     status: string,
      *     rejection_reason: ?string,
      * }>  $items

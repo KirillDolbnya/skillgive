@@ -112,6 +112,7 @@ class CreateServiceSubmission
                 $serviceSubmission->service_title,
                 $serviceSubmission->description,
                 $serviceSubmission->price,
+                $serviceSubmission->created_at->toISOString(),
                 $serviceSubmission->status->value,
                 ['id' => $category->id, 'name' => $category->name],
                 $imagesData,

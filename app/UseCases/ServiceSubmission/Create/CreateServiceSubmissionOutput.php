@@ -15,6 +15,7 @@ readonly class CreateServiceSubmissionOutput
         public string $serviceTitle,
         public string $description,
         public int $price,
+        public string $createdAt,
         public string $status,
         public array $category,
         public ?array $images = null,

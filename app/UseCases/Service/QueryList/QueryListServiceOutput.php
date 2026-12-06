@@ -14,6 +14,10 @@ readonly class QueryListServiceOutput
      *         id: int,
      *         name: string,
      *     },
+     *     user: array{
+     *          id: int,
+     *          name: string,
+     *      },
      * }> $services
      */
     public function __construct(

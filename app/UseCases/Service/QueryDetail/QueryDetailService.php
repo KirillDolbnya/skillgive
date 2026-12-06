@@ -24,6 +24,11 @@ class QueryDetailService
             throw new ServiceNotFoundException;
         }
 
+        $user = [
+            'id' => $service->user->id,
+            'name' => $service->user->name ?? 'Пользователь #'.$service->user->id,
+        ];
+
         $category = [
             'id' => $service->category->id,
             'name' => $service->category->name,
@@ -42,7 +47,7 @@ class QueryDetailService
             $service->title,
             $service->description,
             $service->price,
-            $service->user_id,
+            $user,
             $category,
             $images
         );

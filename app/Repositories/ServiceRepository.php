@@ -57,7 +57,7 @@ class ServiceRepository
     public function getAll(?int $categoryId = null, ?int $minPrice = null, ?int $maxPrice = null, ?string $search = null): LengthAwarePaginator
     {
         return Service::query()
-            ->with('category')
+            ->with(['category', 'user'])
             ->when($categoryId !== null, fn (Builder $query) => $query->where('category_id', $categoryId))
             ->when($minPrice !== null, fn (Builder $query) => $query->where('price', '>=', $minPrice))
             ->when($maxPrice !== null, fn (Builder $query) => $query->where('price', '<=', $maxPrice))
@@ -71,7 +71,7 @@ class ServiceRepository
 
     public function getById(int $id): ?Service
     {
-        return Service::query()->with(['category', 'media'])->where('id', $id)->first();
+        return Service::query()->with(['category', 'media', 'user'])->where('id', $id)->first();
     }
 
     /**

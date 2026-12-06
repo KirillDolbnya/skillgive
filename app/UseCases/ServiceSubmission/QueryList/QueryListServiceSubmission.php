@@ -22,6 +22,7 @@ class QueryListServiceSubmission
             'service_title' => $submission->service_title,
             'description' => $submission->description,
             'price' => $submission->price,
+            'created_at' => $submission->created_at->toISOString(),
             'status' => $submission->status->value,
             'rejection_reason' => $submission->rejection_reason,
         ])->values()->all();

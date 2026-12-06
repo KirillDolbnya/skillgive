@@ -126,6 +126,7 @@ class UpdateServiceSubmission
                 $submission->service_title,
                 $submission->description,
                 $submission->price,
+                $submission->created_at->toISOString(),
                 $submission->status->value,
                 $serviceData,
                 ['id' => $category->id, 'name' => $category->name],
