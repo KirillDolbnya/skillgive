@@ -3,6 +3,11 @@ import '../css/management.css';
 
 import { createApp } from 'vue';
 import App from './App.vue';
+import { configureEcho } from '@laravel/echo-vue';
+
+configureEcho({
+    broadcaster: 'reverb',
+});
 
 const initData = window.Telegram?.WebApp?.initData;
 

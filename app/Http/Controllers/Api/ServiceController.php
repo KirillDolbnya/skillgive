@@ -102,6 +102,9 @@ class ServiceController extends Controller
         return response()->json([
             'id' => $output->id,
             'service_id' => $output->serviceId,
+            'client_id' => $output->clientId,
+            'provider_id' => $output->providerId,
+            'chat_id' => $output->chatId,
         ]);
     }
 }
