@@ -28,7 +28,7 @@ class QueryDetailService
 
         $userData = [
             'id' => $service->user->id,
-            'name' => $service->user->name ?? 'Пользователь #'.$service->user->id,
+            'name' => $service->user->name,
         ];
 
         $category = [

@@ -19,6 +19,7 @@ Route::prefix('users')->group(function () {
         Route::delete('{userId}/block', 'unblock')->middleware(['auth:sanctum'])->whereNumber('userId');
 
         Route::prefix('me')->middleware(['auth:sanctum'])->group(function () {
+            Route::patch('', 'update');
             Route::get('services', 'services');
             Route::get('services/{serviceId}', 'showService')->whereNumber('serviceId');
             Route::get('chats', 'chats');

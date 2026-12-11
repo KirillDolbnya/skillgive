@@ -23,6 +23,25 @@ class UserRepository
         ], $data);
     }
 
+    public function updateName(User $user, string $name): User
+    {
+        $user->update([
+            'name' => $name,
+        ]);
+
+        return $user;
+    }
+
+    /**
+     * @param  array{name?: string, description?: string|null}  $data
+     */
+    public function update(User $user, array $data): User
+    {
+        $user->update($data);
+
+        return $user;
+    }
+
     public function getById(int $id): ?User
     {
         return User::query()->find($id);
