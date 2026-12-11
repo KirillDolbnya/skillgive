@@ -44,7 +44,8 @@ class QueryDetailUser
 
         return new QueryDetailUserOutput(
             $user->id,
-            $user->name ?? 'Пользователь #'.$user->id,
+            $user->name,
+            $user->description,
             $services,
         );
     }

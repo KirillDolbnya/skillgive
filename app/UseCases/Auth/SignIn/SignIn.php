@@ -3,6 +3,7 @@
 namespace App\UseCases\Auth\SignIn;
 
 use App\Repositories\UserRepository;
+use Illuminate\Support\Facades\DB;
 
 class SignIn
 {
@@ -10,22 +11,32 @@ class SignIn
         private readonly UserRepository $userRepository,
     ) {}
 
+    /**
+     * @throws \Throwable
+     */
     public function __invoke(SignInInput $input): SignInOutput
     {
-        $data = array_filter([
-            'telegram_id' => $input->telegramId,
-            'name' => $input->name,
-        ], fn (mixed $value): bool => $value !== null);
+        return DB::transaction(function () use ($input): SignInOutput {
+            $data = array_filter([
+                'telegram_id' => $input->telegramId,
+                'name' => $input->name,
+            ], fn (mixed $value): bool => $value !== null);
 
-        $user = $this->userRepository->firstOrCreate($data);
+            $user = $this->userRepository->firstOrCreate($data);
 
-        $token = $user->createToken('webApp')->plainTextToken;
+            if ($user->wasRecentlyCreated && $user->name === null) {
+                $name = 'Пользователь #'.$user->id;
+                $user = $this->userRepository->updateName($user, $name);
+            }
 
-        return new SignInOutput(
-            $user->id,
-            $user->telegram_id,
-            $user->name,
-            $token
-        );
+            $token = $user->createToken('webApp')->plainTextToken;
+
+            return new SignInOutput(
+                $user->id,
+                $user->telegram_id,
+                $user->name,
+                $token
+            );
+        });
     }
 }

@@ -31,7 +31,7 @@ class QueryListService
                 ],
                 'user' => [
                     'id' => $service->user->id,
-                    'name' => $service->user->name ?? 'Пользователь #'.$service->user->id,
+                    'name' => $service->user->name,
                 ],
                 'is_responded' => $response !== null,
                 'response_id' => $response?->id,
