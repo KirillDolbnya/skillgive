@@ -6,6 +6,7 @@ use App\Models\Service;
 use App\Models\ServiceResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -67,6 +68,9 @@ class ServiceRepository
                     },
                 ]);
             })
+            ->when($currentUserId !== null, function (Builder $query) use ($currentUserId): void {
+                $this->excludeBlockedUsers($query, $currentUserId);
+            })
             ->when($categoryId !== null, fn (Builder $query) => $query->where('category_id', $categoryId))
             ->when($minPrice !== null, fn (Builder $query) => $query->where('price', '>=', $minPrice))
             ->when($maxPrice !== null, fn (Builder $query) => $query->where('price', '<=', $maxPrice))
@@ -76,6 +80,25 @@ class ServiceRepository
                         ->orWhere('description', 'like', '%'.$search.'%');
                 });
             })->orderByDesc('id')->paginate(15);
+    }
+
+    /**
+     * @param  Builder<Service>  $query
+     */
+    private function excludeBlockedUsers(Builder $query, int $authUserId): void
+    {
+        $query->whereNotExists(function (QueryBuilder $subQuery) use ($authUserId): void {
+            $subQuery->selectRaw('1')
+                ->from('user_blocks')
+                ->where(function (QueryBuilder $q) use ($authUserId): void {
+                    $q->whereColumn('user_blocks.blocked_id', 'services.user_id')
+                        ->where('user_blocks.blocker_id', $authUserId);
+                })
+                ->orWhere(function (QueryBuilder $q) use ($authUserId): void {
+                    $q->whereColumn('user_blocks.blocker_id', 'services.user_id')
+                        ->where('user_blocks.blocked_id', $authUserId);
+                });
+        });
     }
 
     public function getById(int $id, ?int $currentUserId = null): ?Service

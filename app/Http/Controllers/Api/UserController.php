@@ -3,17 +3,24 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exceptions\ServiceNotFoundException;
+use App\Exceptions\UserNotFoundException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AuthUserRequest;
 use App\UseCases\Auth\SignIn\SignIn;
 use App\UseCases\Auth\SignIn\SignInInput;
+use App\UseCases\Chat\QueryMyList\QueryMyListChat;
 use App\UseCases\Service\QueryMyDetail\QueryMyDetailService;
 use App\UseCases\Service\QueryMyDetail\QueryMyDetailServiceInput;
 use App\UseCases\Service\QueryMyList\QueryMyListService;
-use App\UseCases\User\QueryDetailUser;
-use App\UseCases\User\QueryDetailUserInput;
+use App\UseCases\User\Block\BlockUser;
+use App\UseCases\User\Block\BlockUserInput;
+use App\UseCases\User\QueryDetail\QueryDetailUser;
+use App\UseCases\User\QueryDetail\QueryDetailUserInput;
+use App\UseCases\User\Unblock\UnblockUser;
+use App\UseCases\User\Unblock\UnblockUserInput;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use SergiX44\Nutgram\Exception\InvalidDataException;
 use SergiX44\Nutgram\Nutgram;
 
@@ -85,6 +92,9 @@ class UserController extends Controller
         ]);
     }
 
+    /**
+     * @throws UserNotFoundException
+     */
     public function show(Request $request, QueryDetailUser $queryDetailUser): JsonResponse
     {
         $input = new QueryDetailUserInput((int) $request->route('userId'));
@@ -96,5 +106,42 @@ class UserController extends Controller
             'name' => $output->name,
             'services' => $output->services,
         ]);
+    }
+
+    public function chats(QueryMyListChat $queryMyListChat): JsonResponse
+    {
+        $output = ($queryMyListChat)();
+
+        return response()->json([
+            'data' => $output->chats,
+        ]);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function block(Request $request, BlockUser $blockUser): JsonResponse
+    {
+        $input = new BlockUserInput((int) $request->route('userId'));
+
+        $output = ($blockUser)($input);
+
+        return response()->json([
+            'blocker_id' => $output->blockerId,
+            'blocked_id' => $output->blockedId,
+            'is_blocked' => $output->isBlocked,
+        ]);
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function unblock(Request $request, UnblockUser $unblockUser): Response
+    {
+        $input = new UnblockUserInput((int) $request->route('userId'));
+
+        ($unblockUser)($input);
+
+        return response()->noContent();
     }
 }

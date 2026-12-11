@@ -3,8 +3,10 @@
 namespace App\Repositories;
 
 use App\Models\User;
+use App\Models\UserBlock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class UserRepository
 {
@@ -16,7 +18,7 @@ class UserRepository
      */
     public function firstOrCreate(array $data): User
     {
-        return User::firstOrCreate([
+        return User::query()->firstOrCreate([
             'telegram_id' => $data['telegram_id'],
         ], $data);
     }
@@ -40,5 +42,34 @@ class UserRepository
                 },
             ])
             ->find($userId);
+    }
+
+    public function blockUser(int $blockerId, int $blockedId): UserBlock
+    {
+        return UserBlock::query()->firstOrCreate([
+            'blocker_id' => $blockerId,
+            'blocked_id' => $blockedId,
+        ]);
+    }
+
+    public function unblockUser(int $blockerId, int $blockedId): bool
+    {
+        $delete = UserBlock::query()->where('blocker_id', $blockerId)->where('blocked_id', $blockedId)->delete();
+
+        return $delete > 0;
+    }
+
+    /**
+     * @return Collection<int, UserBlock>
+     */
+    public function isBlock(int $meId, int $companionId): Collection
+    {
+        return UserBlock::query()->where(function (Builder $q) use ($meId, $companionId) {
+            $q->where('blocker_id', $meId)
+                ->where('blocked_id', $companionId);
+        })->orWhere(function (Builder $q) use ($meId, $companionId) {
+            $q->where('blocker_id', $companionId)
+                ->where('blocked_id', $meId);
+        })->get();
     }
 }

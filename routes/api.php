@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\ServiceSubmissionController;
@@ -14,11 +15,22 @@ Route::prefix('users')->group(function () {
     Route::controller(UserController::class)->group(function () {
         Route::post('auth', 'auth');
         Route::get('{userId}', 'show')->middleware(['auth:sanctum'])->whereNumber('userId');
+        Route::post('{userId}/block', 'block')->middleware(['auth:sanctum'])->whereNumber('userId');
+        Route::delete('{userId}/block', 'unblock')->middleware(['auth:sanctum'])->whereNumber('userId');
 
         Route::prefix('me')->middleware(['auth:sanctum'])->group(function () {
             Route::get('services', 'services');
             Route::get('services/{serviceId}', 'showService')->whereNumber('serviceId');
+            Route::get('chats', 'chats');
         });
+    });
+});
+
+Route::prefix('chats')->middleware(['auth:sanctum'])->group(function () {
+    Route::controller(ChatController::class)->group(function () {
+        Route::get('{chatId}', 'show')->whereNumber('chatId');
+        Route::post('{chatId}/message', 'sendMessage')->middleware('idempotent')->whereNumber('chatId');
+        Route::post('{chatId}/read', 'markAsRead')->middleware('idempotent')->whereNumber('chatId');
     });
 });
 

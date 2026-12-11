@@ -61,4 +61,12 @@ class Service extends Model
     {
         return $this->hasMany(ServiceResponse::class);
     }
+
+    /**
+     * @return HasMany<Chat, $this>
+     */
+    public function chats(): HasMany
+    {
+        return $this->hasMany(Chat::class);
+    }
 }
