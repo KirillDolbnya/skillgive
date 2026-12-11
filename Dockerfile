@@ -13,6 +13,7 @@ RUN apk add --no-cache \
     oniguruma-dev \
     && docker-php-ext-install \
         pdo_pgsql \
+        pcntl \
         mbstring \
         bcmath \
         intl \
