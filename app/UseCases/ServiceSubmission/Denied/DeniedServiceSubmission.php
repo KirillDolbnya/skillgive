@@ -1,24 +1,20 @@
 <?php
 
-namespace App\UseCases\ServiceSubmission\DeniedServiceSubmission;
+namespace App\UseCases\ServiceSubmission\Denied;
 
 use App\Enums\ServiceSubmissionStatus;
 use App\Exceptions\ServiceSubmissionVersionConflictException;
+use App\Jobs\DeniedSubmissionJob;
 use App\Models\ServiceSubmission;
 use App\Repositories\ServiceRepository;
 use App\Repositories\ServiceSubmissionRepository;
-use App\Repositories\UserRepository;
-use App\Telegram\Notifications\DeniedSubmission;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class DeniedServiceSubmission
 {
     public function __construct(
         private readonly ServiceSubmissionRepository $serviceSubmissionRepository,
         private readonly ServiceRepository $serviceRepository,
-        private readonly DeniedSubmission $deniedSubmission,
-        private readonly UserRepository $userRepository,
     ) {}
 
     /**
@@ -47,14 +43,9 @@ class DeniedServiceSubmission
                 }
             }
 
+            DB::afterCommit(static function () use ($serviceSubmission) {
+                DeniedSubmissionJob::dispatch($serviceSubmission->id, $serviceSubmission->user_id);
+            });
         });
-
-        $user = $this->userRepository->getById($serviceSubmission->user_id);
-
-        try {
-            $this->deniedSubmission->handle($serviceSubmission->submission_title, $user->telegram_id, $serviceSubmission->id);
-        } catch (\Throwable $exception) {
-            Log::error($exception->getMessage());
-        }
     }
 }

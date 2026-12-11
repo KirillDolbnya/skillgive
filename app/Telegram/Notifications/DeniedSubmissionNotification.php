@@ -5,22 +5,22 @@ namespace App\Telegram\Notifications;
 use App\Telegram\Keyboards\OpenAppKeyboard;
 use SergiX44\Nutgram\Nutgram;
 
-class ApproveSubmission
+class DeniedSubmissionNotification
 {
     public function __construct(
         private readonly Nutgram $bot,
         private readonly OpenAppKeyboard $openAppKeyboard,
     ) {}
 
-    public function handle(string $title, int $chatId, int $serviceId): void
+    public function handle(string $title, int $chatId, int $submissionId): void
     {
-        $message = '✅ Ваша заявка одобрена '.$title;
-        $path = '?services_id='.$serviceId;
+        $message = '❌ Ваша заявка отклонена '.$title;
+        $path = '?submission_id='.$submissionId;
 
         $this->bot->sendMessage(
             text: $message,
             chat_id: $chatId,
-            reply_markup: $this->openAppKeyboard->make('Открыть', $path)
+            reply_markup: $this->openAppKeyboard->make('Перейти к заявке', $path)
         );
     }
 }
