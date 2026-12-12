@@ -1,5 +1,6 @@
 import { api, ApiError } from './api.js';
 import { createIdempotencyKey, idempotencyHeaders } from '../lib/idempotency.js';
+import { isBrowserPreviewMode, previewCategories } from '../lib/browserPreview.js';
 
 export { createIdempotencyKey };
 
@@ -32,6 +33,7 @@ function arrayResponse(value) {
 /** Bindings preserve Laravel field names and status values; list methods unwrap only `data`. */
 export function createManagementApi(client = api) {
     async function listCategories({ signal } = {}) {
+        if (isBrowserPreviewMode()) return previewCategories.map((category) => ({ ...category }));
         const response = await client.request('/categories', { signal });
         return arrayResponse(response?.data);
     }

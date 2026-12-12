@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import ManagementHeader from '../components/ManagementHeader.vue';
+import { getUserProfile } from '../services/users.js';
 import servicesIcon from '../../images/icons/management/my-services.svg';
 import submissionsIcon from '../../images/icons/management/submissions.svg';
 import chevronIcon from '../../images/icons/management/chevron-right.svg';
@@ -9,19 +10,45 @@ import addIcon from '../../images/icons/management/add-service.svg';
 const props = defineProps({ user: { type: Object, required: true } });
 const name = computed(() => props.user?.name?.trim() || 'Пользователь');
 const initial = computed(() => Array.from(name.value)[0].toLocaleUpperCase('ru-RU'));
+const description = ref(props.user?.description || '');
+let profileController = null;
+let disposed = false;
+
+async function loadDescription() {
+    profileController?.abort();
+    profileController = new AbortController();
+    description.value = props.user?.description || '';
+    if (!props.user?.id) return;
+
+    try {
+        const profile = await getUserProfile(props.user.id, { signal: profileController.signal });
+        if (!disposed) description.value = profile.description || '';
+    } catch (error) {
+        if (error?.name !== 'AbortError' && !disposed) description.value = props.user?.description || '';
+    }
+}
+
+watch(() => props.user?.id, loadDescription, { immediate: true });
+watch(() => props.user?.description, (value) => { description.value = typeof value === 'string' ? value : ''; });
+onBeforeUnmount(() => {
+    disposed = true;
+    profileController?.abort();
+});
 </script>
 
 <template>
     <section class="profile-page">
         <ManagementHeader title="Профиль" />
 
-        <div class="profile-identity">
+        <a class="profile-identity" href="#/profile/edit" aria-label="Редактировать имя и описание профиля">
             <span class="profile-avatar" aria-hidden="true">{{ initial }}</span>
             <div class="profile-identity-copy">
                 <p class="profile-name">{{ name }}</p>
                 <p class="profile-caption">Имя в приложении</p>
             </div>
-        </div>
+            <img class="profile-identity-arrow" :src="chevronIcon" alt="" />
+        </a>
+        <p v-if="description" class="profile-description">{{ description }}</p>
 
         <h2 class="profile-section-title">Управление услугами</h2>
         <div class="profile-links">
@@ -60,7 +87,10 @@ const initial = computed(() => Array.from(name.value)[0].toLocaleUpperCase('ru-R
     border: 1px solid #d8e4f4;
     border-radius: 17px;
     background: #f3f6fc;
+    color: inherit;
+    text-decoration: none;
 }
+.profile-identity-arrow { flex: 0 0 auto; }
 .profile-avatar {
     display: grid;
     flex: 0 0 54px;
@@ -74,6 +104,7 @@ const initial = computed(() => Array.from(name.value)[0].toLocaleUpperCase('ru-R
     line-height: 26px;
 }
 .profile-identity-copy, .profile-link-copy { min-width: 0; }
+.profile-description { margin: 9px 3px 0; color: #506582; font-size: 12px; line-height: 19px; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
 .profile-name { overflow-wrap: anywhere; font-size: 17px; line-height: 22px; font-weight: 800; }
 .profile-caption { color: #506582; font-size: 11.5px; line-height: 16px; font-weight: 500; }
 .profile-identity .profile-caption { margin-top: 2px; }

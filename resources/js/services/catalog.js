@@ -1,5 +1,12 @@
 import { api, ApiError } from './api.js';
 import { idempotencyHeaders } from '../lib/idempotency.js';
+import {
+    getPreviewService,
+    getPreviewServices,
+    getPreviewUser,
+    isBrowserPreviewMode,
+    respondToPreviewService,
+} from '../lib/browserPreview.js';
 
 const knownServiceResponses = new Map();
 
@@ -69,6 +76,7 @@ export function withKnownServiceResponse(service) {
 export function createCatalogApi(client = api) {
     async function listServices(filters = {}, { signal } = {}) {
         const query = catalogQuery(filters);
+        if (isBrowserPreviewMode()) return getPreviewServices(filters);
         const response = await client.request(`/services${query ? `?${query}` : ''}`, { signal });
         if (!Array.isArray(response?.data) || !validPagination(response?.meta)) {
             throw new ApiError('Сервер вернул некорректный каталог. Попробуй обновить страницу.', {
@@ -79,18 +87,37 @@ export function createCatalogApi(client = api) {
     }
 
     function getService(id, { signal } = {}) {
-        return client.request(`/services/${resourceId(id)}`, { signal });
+        const serviceId = resourceId(id);
+        if (isBrowserPreviewMode()) {
+            const service = getPreviewService(serviceId);
+            if (!service) throw new ApiError('Услуга не найдена.', { status: 404, code: 'not_found' });
+            return Promise.resolve(service);
+        }
+        return client.request(`/services/${serviceId}`, { signal });
     }
 
     function getPerformer(userId, { signal } = {}) {
-        return client.request(`/users/${resourceId(userId)}`, { signal });
+        const id = resourceId(userId);
+        if (isBrowserPreviewMode()) {
+            const profile = getPreviewUser(id);
+            if (!profile) throw new ApiError('Пользователь не найден.', { status: 404, code: 'not_found' });
+            return Promise.resolve(profile);
+        }
+        return client.request(`/users/${id}`, { signal });
     }
 
     async function respondToService(id, { idempotencyKey, signal } = {}) {
         const serviceId = resourceId(id);
+        const headers = idempotencyHeaders(idempotencyKey);
+        if (isBrowserPreviewMode()) {
+            const result = respondToPreviewService(serviceId);
+            if (!result) throw new ApiError('Не удалось отправить отклик в режиме предпросмотра.', { status: 404, code: 'not_found' });
+            knownServiceResponses.set(serviceId, { is_responded: true, response_id: result.id });
+            return result;
+        }
         const response = await client.request(`/services/${serviceId}/responses`, {
             method: 'POST',
-            headers: idempotencyHeaders(idempotencyKey),
+            headers,
             signal,
         });
 

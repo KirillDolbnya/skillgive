@@ -1,17 +1,20 @@
 import { getCurrentScope, onScopeDispose, readonly, shallowRef } from 'vue';
 import { api } from '../services/api.js';
+import { getPreviewViewer } from '../lib/browserPreview.js';
 
 /** Does not trust initDataUnsafe: user data is read only from the backend response. */
-export function createTelegramAuth({ initData = '', client = api } = {}) {
-    const status = shallowRef(initData ? 'loading' : 'unauthenticated');
-    const user = shallowRef(null);
+export function createTelegramAuth({ initData = '', client = api, previewMode = false } = {}) {
+    const preview = previewMode && !initData;
+    const status = shallowRef(initData ? 'loading' : preview ? 'authenticated' : 'unauthenticated');
+    const user = shallowRef(preview ? getPreviewViewer() : null);
     const error = shallowRef('');
     let pending = null;
     let controller = null;
     let disposed = false;
 
     function authenticate() {
-        if (disposed || !initData) return Promise.resolve(null);
+        if (disposed || (!initData && !preview)) return Promise.resolve(null);
+        if (preview) return Promise.resolve(user.value);
         if (pending) return pending;
         if (status.value === 'authenticated') return Promise.resolve(user.value);
 
@@ -51,12 +54,18 @@ export function createTelegramAuth({ initData = '', client = api } = {}) {
         client.clearToken();
     }
 
+    function updateUser(profile) {
+        if (!user.value || !profile || typeof profile !== 'object') return;
+        user.value = { ...user.value, ...profile };
+    }
+
     return {
         status: readonly(status),
         user: readonly(user),
         error: readonly(error),
         authenticate,
         retry: authenticate,
+        updateUser,
         dispose,
     };
 }

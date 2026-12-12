@@ -11,11 +11,13 @@ export function notificationQueryRoute(search = '') {
     const params = new URLSearchParams(search);
     const serviceIds = params.getAll('services_id');
     const submissionIds = params.getAll('submission_id');
-    if (serviceIds.length + submissionIds.length !== 1) return null;
+    const chatIds = params.getAll('chat_id');
+    if (serviceIds.length + submissionIds.length + chatIds.length !== 1) return null;
 
-    const id = serviceIds[0] ?? submissionIds[0];
+    const id = serviceIds[0] ?? submissionIds[0] ?? chatIds[0];
     if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) return null;
 
+    if (chatIds.length) return `/chats/${id}`;
     return serviceIds.length ? `/my-services/${id}` : `/submissions/${id}`;
 }
 

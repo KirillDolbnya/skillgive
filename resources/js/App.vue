@@ -3,6 +3,8 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import BottomNavigation from './components/BottomNavigation.vue';
 import HomeView from './views/HomeView.vue';
 import PlaceholderView from './views/PlaceholderView.vue';
+import ChatsView from './views/ChatsView.vue';
+import ChatDetailView from './views/ChatDetailView.vue';
 import ProfileView from './views/ProfileView.vue';
 import MyServicesView from './views/MyServicesView.vue';
 import SubmissionsView from './views/SubmissionsView.vue';
@@ -10,9 +12,13 @@ import ServiceFormView from './views/ServiceFormView.vue';
 import ManagementDetailView from './views/ManagementDetailView.vue';
 import CatalogView from './views/CatalogView.vue';
 import CatalogDetailView from './views/CatalogDetailView.vue';
+import UserProfileView from './views/UserProfileView.vue';
+import ProfileEditView from './views/ProfileEditView.vue';
 import { setupTelegram } from './lib/telegram.js';
 import { useTelegramAuth } from './composables/useTelegramAuth.js';
 import { readAppRoute } from './lib/launchRoute.js';
+import { isBrowserPreviewMode } from './lib/browserPreview.js';
+import { configureAppEcho } from './services/echo.js';
 
 const home = { title: 'Главная', tab: 'home', component: HomeView };
 const pages = new Map([
@@ -21,7 +27,7 @@ const pages = new Map([
     ['/my-services', { title: 'Мои услуги', tab: 'profile', component: MyServicesView, management: true, back: '/profile' }],
     ['/submissions', { title: 'Заявки', tab: 'profile', component: SubmissionsView, management: true, back: '/profile' }],
     ['/catalog', { title: 'Каталог услуг', tab: 'catalog', component: CatalogView, management: true }],
-    ['/chats', { title: 'Чаты', tab: 'chats', icon: 'chats', description: 'Здесь можно будет обсудить услуги и договориться о деталях.', component: PlaceholderView, back: '/' }],
+    ['/chats', { title: 'Чаты', tab: 'chats', component: ChatsView, management: true, back: '/' }],
 ]);
 const offerBackPaths = new Map([
     ['services', '/my-services'],
@@ -36,6 +42,34 @@ const page = computed(() => {
         const from = new URLSearchParams(query).get('from');
         const back = offerBackPaths.get(from) || '/';
         return { title: 'Новая услуга', component: ServiceFormView, management: true, back, form: { backHref: `#${back}` } };
+    }
+
+    if (path === '/profile/edit') {
+        return { title: 'Редактировать профиль', component: ProfileEditView, management: true, back: '/profile', profileEdit: true };
+    }
+
+    const chatMatch = /^\/chats\/([1-9]\d*)$/.exec(path);
+    if (chatMatch && Number.isSafeInteger(Number(chatMatch[1]))) {
+        return {
+            title: 'Чат',
+            component: ChatDetailView,
+            management: true,
+            chatDetail: true,
+            chatId: chatMatch[1],
+            back: '/chats',
+        };
+    }
+
+    const userMatch = /^\/users\/([1-9]\d*)$/.exec(path);
+    if (userMatch && Number.isSafeInteger(Number(userMatch[1]))) {
+        return {
+            title: 'Профиль исполнителя',
+            tab: 'catalog',
+            component: UserProfileView,
+            management: true,
+            back: '/catalog',
+            publicUserId: userMatch[1],
+        };
     }
 
     const catalogMatch = /^\/catalog\/([1-9]\d*)$/.exec(path);
@@ -67,18 +101,24 @@ const page = computed(() => {
 
 const main = ref(null);
 const telegram = setupTelegram();
-const auth = useTelegramAuth({ initData: telegram.initData });
+const previewMode = isBrowserPreviewMode();
+const auth = useTelegramAuth({ initData: telegram.initData, previewMode });
 const status = auth.status;
 const user = auth.user;
 const showNavigation = computed(() => status.value === 'authenticated' && Boolean(page.value.tab));
+const hideNavigation = computed(() => status.value === 'authenticated' && page.value.chatDetail === true);
 const viewProps = computed(() => {
     const active = page.value;
     if (active.form) return active.form;
     if (active.detail) return active.detail;
+    if (active.profileEdit) return { user: user.value };
+    if (active.chatId) return { id: active.chatId, user: user.value };
+    if (active.publicUserId) return { id: active.publicUserId, viewer: user.value };
     if (active.catalogDetailId) return { id: active.catalogDetailId, user: user.value };
     if (active.component === ProfileView) return { user: user.value };
     if (active.component === CatalogView) return { user: user.value };
     if (active.component === PlaceholderView) return { page: active };
+    if (active.component === ChatsView) return { user: user.value };
     return {};
 });
 
@@ -95,6 +135,11 @@ function onSaved(id) {
     window.location.replace(destination);
 }
 
+function onProfileSaved(profile) {
+    auth.updateUser(profile);
+    window.location.hash = '#/profile';
+}
+
 window.addEventListener('hashchange', readLocation);
 
 watch([page, status], async () => {
@@ -108,6 +153,10 @@ watch([page, status], async () => {
     main.value?.querySelector('h1')?.focus({ preventScroll: true });
 }, { immediate: true });
 
+watch(status, (current) => {
+    if (current === 'authenticated' && !previewMode) configureAppEcho();
+}, { immediate: true, flush: 'sync' });
+
 onBeforeUnmount(() => {
     window.removeEventListener('hashchange', readLocation);
     telegram.cleanup();
@@ -117,7 +166,7 @@ onBeforeUnmount(() => {
 <template>
     <div class="app-shell">
         <main id="main-content" ref="main" :class="status === 'authenticated' && page.management
-            ? ['management-main', { 'management-main--with-nav': showNavigation }]
+            ? ['management-main', { 'management-main--with-nav': showNavigation, 'management-main--chat': page.chatDetail }]
             : 'main-content'">
             <section v-if="status === 'loading'" class="auth-screen" role="status">
                 <span class="loading-indicator" aria-hidden="true"></span>
@@ -130,10 +179,11 @@ onBeforeUnmount(() => {
             </section>
             <template v-else-if="status === 'authenticated'">
                 <ServiceFormView v-if="page.form" :key="locationHash" v-bind="viewProps" @saved="onSaved" />
+                <ProfileEditView v-else-if="page.profileEdit" :key="locationHash" v-bind="viewProps" @saved="onProfileSaved" />
                 <component :is="page.component" v-else :key="locationHash" v-bind="viewProps" />
             </template>
         </main>
 
-        <BottomNavigation v-if="showNavigation" :active-tab="page.tab" />
+        <BottomNavigation v-if="showNavigation && !hideNavigation" :active-tab="page.tab" />
     </div>
 </template>

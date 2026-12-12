@@ -30,6 +30,8 @@ function validationErrors(errors) {
         category_id: 'Выбери категорию из списка.',
         service_id: 'Проверь выбранную услугу и укажи изменения.',
         images: 'Можно добавить от 1 до 10 изображений.',
+        name: 'Имя должно содержать от 3 до 255 символов.',
+        description: 'Описание должно содержать от 3 до 1000 символов.',
         payload: 'Измени хотя бы одно поле перед отправкой.',
         initData: 'Открой мини-приложение заново через Telegram.',
     };
@@ -194,6 +196,7 @@ export function createApiClient({
     return {
         request,
         authenticate,
+        getToken() { return token; },
         setToken(value) { token = value || null; },
         clearToken() { token = null; },
     };
