@@ -28,12 +28,12 @@ class StatsOverview extends StatsOverviewWidget
 
         return [
             Stat::make('Новых пользователей за месяц', $newUsersThisMonth)
-                ->description('Всего в базе: ' . User::query()->count())
+                ->description('Всего в базе: '.User::query()->count())
                 ->descriptionIcon('heroicon-m-user-group')
                 ->color('success'),
 
             Stat::make('Новых услуг за месяц', $newServicesThisMonth)
-                ->description('Активных сейчас: ' . Service::query()->where('is_locked', false)->count())
+                ->description('Активных сейчас: '.Service::query()->where('is_locked', false)->count())
                 ->descriptionIcon('heroicon-m-briefcase')
                 ->color('primary'),
 
