@@ -2,5 +2,6 @@
     root * /var/www/public
     encode zstd gzip
     php_fastcgi app:9000
+    reverse_proxy /app/* reverb:8080
     file_server
 }
