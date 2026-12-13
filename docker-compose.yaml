@@ -11,6 +11,35 @@ services:
             db:
                 condition: service_healthy
 
+    job:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        volumes:
+            - .:/var/www
+            - ./.docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini:ro
+        working_dir: /var/www
+        depends_on:
+            db:
+                condition: service_healthy
+        command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+        restart: unless-stopped
+
+    reverb:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        volumes:
+            - .:/var/www
+            - ./.docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini:ro
+        working_dir: /var/www
+        depends_on:
+            db:
+                condition: service_healthy
+        command: php artisan reverb:start --host=0.0.0.0 --port=8080
+        restart: unless-stopped
+        stop_signal: SIGTERM
+
     caddy:
         image: caddy:2.10-alpine
         restart: unless-stopped
