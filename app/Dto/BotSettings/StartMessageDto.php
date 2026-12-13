@@ -7,7 +7,7 @@ readonly class StartMessageDto
     public function __construct(
         public ?string $key = null,
         public ?string $text = null,
-        public ?string $photo = null,
+        public ?string $file = null,
     ) {}
 
     /**
@@ -18,19 +18,19 @@ readonly class StartMessageDto
         return new self(
             $data['key'] ?? null,
             $data['text'] ?? null,
-            $data['photo'] ?? null,
+            $data['file'] ?? null,
         );
     }
 
     /**
-     * @return array{key: ?string, text: ?string, photo: ?string}
+     * @return array{key: ?string, text: ?string, file: ?string}
      */
     public function toArray(): array
     {
         return [
             'key' => $this->key,
             'text' => $this->text,
-            'photo' => $this->photo,
+            'file' => $this->file,
         ];
     }
 }

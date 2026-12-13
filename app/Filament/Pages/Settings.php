@@ -15,6 +15,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Http\UploadedFile;
 
 /**
  * @property Schema $form
@@ -40,7 +41,7 @@ class Settings extends Page implements HasForms
 
         $this->form->fill([
             'start_text' => $start->text,
-            'start_photo_path' => $start->photo,
+            'start_file_path' => $start->file,
         ]);
     }
 
@@ -50,11 +51,35 @@ class Settings extends Page implements HasForms
             ->schema([
                 Section::make('Приветственное сообщение')
                     ->schema([
-                        FileUpload::make('start_photo_path')
-                            ->label('Приветственное изображение')
-                            ->image()
+                        FileUpload::make('start_file_path')
+                            ->label('Приветственное изображение или видео')
+                            ->acceptedFileTypes([
+                                'image/jpeg',
+                                'image/png',
+                                'image/webp',
+                                'video/mp4',
+                            ])
                             ->disk('public')
-                            ->directory('bot'),
+                            ->directory('bot')
+                            ->rules([
+                                static fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                                    if (! $value instanceof UploadedFile) {
+                                        return;
+                                    }
+
+                                    $mime = (string) $value->getMimeType();
+                                    $sizeInKb = $value->getSize() / 1024;
+
+                                    if (str_starts_with($mime, 'image/') && $sizeInKb > 10240) {
+                                        $fail('Размер изображения не должен превышать 10 МБ.');
+                                    }
+
+                                    if (str_starts_with($mime, 'video/') && $sizeInKb > 51200) {
+                                        $fail('Размер видео не должен превышать 50 МБ.');
+                                    }
+                                },
+                            ])
+                            ->previewable(),
 
                         RichEditor::make('start_text')
                             ->label('Приветствие текст')
@@ -90,16 +115,16 @@ class Settings extends Page implements HasForms
         $oldStart = $botSettingRepository->getValue(BotSettingKeyEnum::StartKey);
 
         $text = $state['start_text'];
-        $photoPath = $state['start_photo_path'];
+        $filePath = $state['start_file_path'];
 
         $startMessageDto = StartMessageDto::fromArray([
             'text' => $text,
-            'photo' => $photoPath,
+            'file' => $filePath,
         ]);
 
         $botSettingRepository->setValue(BotSettingKeyEnum::StartKey, $startMessageDto);
 
-        if ($photoPath === null || $photoPath !== ($oldStart->photo ?? null)) {
+        if ($filePath === null || $filePath !== ($oldStart->file ?? null)) {
             $botSettingRepository->forgetImageCache();
         }
 
