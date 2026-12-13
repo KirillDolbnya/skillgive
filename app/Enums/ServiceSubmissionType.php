@@ -14,7 +14,7 @@ enum ServiceSubmissionType: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::Create => 'Создание',
-            self::Update => 'Удаление'
+            self::Update => 'Обновление'
         };
     }
 
