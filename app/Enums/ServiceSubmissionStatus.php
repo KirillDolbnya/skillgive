@@ -2,7 +2,10 @@
 
 namespace App\Enums;
 
-enum ServiceSubmissionStatus: string
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum ServiceSubmissionStatus: string implements HasColor, HasLabel
 {
     case Pending = 'pending';
     case Approved = 'approved';

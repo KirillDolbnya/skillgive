@@ -2,7 +2,10 @@
 
 namespace App\Enums;
 
-enum ServiceSubmissionType: string
+use Filament\Support\Contracts\HasColor;
+use Filament\Support\Contracts\HasLabel;
+
+enum ServiceSubmissionType: string implements HasColor, HasLabel
 {
     case Create = 'create';
     case Update = 'update';
@@ -11,7 +14,7 @@ enum ServiceSubmissionType: string
     {
         return match ($this) {
             self::Create => 'Создание',
-            self::Update => 'Удаление'
+            self::Update => 'Обновление'
         };
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ServiceSubmissions;
 
+use App\Enums\ServiceSubmissionStatus;
 use App\Filament\Resources\ServiceSubmissions\Pages\EditServiceSubmission;
 use App\Filament\Resources\ServiceSubmissions\Pages\ListServiceSubmissions;
 use App\Filament\Resources\ServiceSubmissions\Schemas\ServiceSubmissionForm;
@@ -40,6 +41,25 @@ class ServiceSubmissionResource extends Resource
         return [
             //
         ];
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = static::getModel()::query()
+            ->where('status', ServiceSubmissionStatus::Pending)
+            ->count();
+
+        return $count > 0 ? (string) $count : '0';
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'info';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Новые необработанные заявки';
     }
 
     public static function getPages(): array
