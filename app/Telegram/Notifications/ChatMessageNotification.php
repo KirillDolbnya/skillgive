@@ -14,7 +14,9 @@ class ChatMessageNotification
 
     public function handle(int $chatId, int $telegramId, int $messageCount, string $senderName): void
     {
-        $message = '💬 У вас '.$messageCount.'непрочитанных сообщений от '.$senderName;
+        $word = $this->pluralize($messageCount, ['непрочитанное сообщение', 'непрочитанных сообщения', 'непрочитанных сообщений']);
+
+        $message = "💬 У вас {$messageCount} {$word}  от {$senderName}";
         $path = '?chat_id='.$chatId;
 
         $this->bot->sendMessage(
@@ -22,5 +24,15 @@ class ChatMessageNotification
             chat_id: $telegramId,
             reply_markup: $this->openAppKeyboard->make('Открыть чат', $path)
         );
+    }
+
+    /**
+     * @param  array{string, string, string}  $titles
+     */
+    private function pluralize(int $number, array $titles): string
+    {
+        $cases = [2, 0, 1, 1, 1, 2];
+
+        return $titles[($number % 100 > 4 && $number % 100 < 20) ? 2 : $cases[min($number % 10, 5)]];
     }
 }

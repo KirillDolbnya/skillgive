@@ -14,7 +14,7 @@ class RespondedServiceNotification
 
     public function handle(int $chatId, string $serviceTitle, int $userTelegramId): void
     {
-        $message = '🔔 Новый отклик на вашу услугу '.$serviceTitle;
+        $message = "🔔 Новый отклик на услугу «{$serviceTitle}»";
         $path = '?chat_id='.$chatId;
 
         $this->bot->sendMessage(
