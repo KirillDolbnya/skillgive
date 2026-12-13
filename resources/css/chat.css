@@ -80,7 +80,7 @@
 .chat-message { position: relative; display: flex; flex: 0 0 auto; max-width: 82%; min-width: 34%; flex-direction: column; gap: 3px; padding: 9px 10px 7px; border: 1px solid #dfe7f1; border-radius: 13px 13px 13px 4px; background: #fff; color: #1b2f4d; font-size: 11.5px; line-height: 17px; font-weight: 500; overflow-wrap: anywhere; }
 .chat-message--own { align-self: flex-end; border-color: #dae5f6; border-radius: 13px 13px 4px 13px; background: #dfe9f8; }
 .chat-message-meta { display: flex; min-height: 11px; align-items: center; justify-content: flex-end; gap: 4px; color: #50617b; font-size: 8px; line-height: 10px; font-weight: 600; }
-.chat-read-mark { display: block; width: 14px; height: 10px; color: #536884; }
+.chat-read-mark { display: block; width: 16px; height: 11px; color: #536884; }
 .chat-read-mark svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
 .chat-read-mark--read { color: #315d9f; }
 .chat-reply-preview { overflow: hidden; padding-left: 7px; border-left: 2px solid #b3c6e7; color: #536884; font-size: 9px; line-height: 13px; text-overflow: ellipsis; white-space: nowrap; }

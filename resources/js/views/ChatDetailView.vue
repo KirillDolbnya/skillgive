@@ -110,7 +110,16 @@ function upsertMessage(message) {
     };
     const index = messages.value.findIndex((item) => item.id === normalized.id);
     if (index === -1) messages.value.push(normalized);
-    else messages.value[index] = { ...messages.value[index], ...normalized };
+    else {
+        const existing = messages.value[index];
+        messages.value[index] = {
+            ...existing,
+            ...normalized,
+            // A duplicate send event can arrive after the read receipt. Never
+            // let its null read_at value revert an already-read message.
+            read_at: existing.read_at ?? normalized.read_at ?? null,
+        };
+    }
     messages.value.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
     if (chat.value) chat.value.last_message = normalized;
     scrollToLatest();
@@ -366,8 +375,16 @@ onBeforeUnmount(() => {
                         <p>{{ message.message }}</p>
                         <div class="chat-message-meta">
                             <time>{{ safeTime(message.created_at) }}</time>
-                            <span v-if="message.user_id === currentUserId" class="chat-read-mark" :class="{ 'chat-read-mark--read': message.read_at }" :aria-label="message.read_at ? 'Прочитано' : 'Отправлено'">
-                                <svg viewBox="0 0 18 12" aria-hidden="true"><path d="m1 6 3.2 3.2L11 2.5M7 6l3.2 3.2L17 2.5" /></svg>
+                            <span
+                                v-if="message.user_id === currentUserId"
+                                class="chat-read-mark"
+                                :class="{ 'chat-read-mark--read': message.read_at }"
+                                role="img"
+                                :aria-label="message.read_at ? 'Прочитано' : 'Доставлено'"
+                                :title="message.read_at ? 'Прочитано' : 'Доставлено'"
+                            >
+                                <svg v-if="message.read_at" viewBox="0 0 18 12" aria-hidden="true"><path d="m1 6 3.2 3.2L11 2.5M7 6l3.2 3.2L17 2.5" /></svg>
+                                <svg v-else viewBox="0 0 13 12" aria-hidden="true"><path d="m1.5 6 3.2 3.2L11.5 2.5" /></svg>
                             </span>
                         </div>
                     </article>
