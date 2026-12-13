@@ -4,5 +4,5 @@ namespace App\Enums;
 
 enum CacheKeyEnum: string
 {
-    case PhotoId = 'photo_id';
+    case FIleId = 'file_id';
 }

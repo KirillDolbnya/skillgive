@@ -6,6 +6,7 @@ use App\Enums\BotSettingKeyEnum;
 use App\Enums\CacheKeyEnum;
 use App\Repositories\BotSettingRepository;
 use App\Telegram\Keyboards\OpenAppKeyboard;
+use App\Telegram\Keyboards\SetChatMenuButton;
 use Illuminate\Support\Facades\Storage;
 use SergiX44\Nutgram\Handlers\Type\Command;
 use SergiX44\Nutgram\Nutgram;
@@ -19,7 +20,8 @@ class StartCommand extends Command
 
     public function __construct(
         private readonly OpenAppKeyboard $openAppKeyboard,
-        private readonly BotSettingRepository $botSettingRepository
+        private readonly BotSettingRepository $botSettingRepository,
+        private readonly SetChatMenuButton $setChatMenuButton,
     ) {
         parent::__construct();
     }
@@ -33,8 +35,8 @@ class StartCommand extends Command
             $message = $this->formatHtml($botSettings->text);
         }
 
-        if ($botSettings->photo !== null && Storage::disk('public')->exists($botSettings->photo)) {
-            $this->sendWelcomePhoto($bot, $botSettings->photo, $message);
+        if ($botSettings->file !== null && Storage::disk('public')->exists($botSettings->file)) {
+            $this->sendWelcomeFile($bot, $botSettings->file, $message);
 
             return;
         }
@@ -44,24 +46,50 @@ class StartCommand extends Command
             parse_mode: 'HTML',
             reply_markup: $this->openAppKeyboard->make()
         );
+
+        $bot->setChatMenuButton(menu_button: $this->setChatMenuButton->make());
     }
 
-    private function sendWelcomePhoto(Nutgram $bot, string $photoPath, string $caption): void
+    private function sendWelcomeFile(Nutgram $bot, string $filePath, string $caption): void
     {
-        $photoId = $this->botSettingRepository->getCache(CacheKeyEnum::PhotoId);
-        $photo = $photoId ?? InputFile::make(Storage::disk('public')->path($photoPath));
+        $fileId = $this->botSettingRepository->getCache(CacheKeyEnum::FIleId);
+        $file = $fileId ?? InputFile::make(Storage::disk('public')->path($filePath));
+        $mimeType = Storage::disk('public')->mimeType($filePath);
 
-        $result = $bot->sendPhoto(
-            photo: $photo,
-            caption: $caption,
-            parse_mode: 'HTML',
-            reply_markup: $this->openAppKeyboard->make()
-        );
+        $result = null;
 
-        if ($photoId === null && ! empty($result->photo)) {
-            $largestPhoto = end($result->photo);
-            $this->botSettingRepository->setCache(CacheKeyEnum::PhotoId, $largestPhoto->file_id);
+        if (is_string($mimeType) && str_starts_with($mimeType, 'video/')) {
+            $result = $bot->sendVideo(
+                video: $file,
+                caption: $caption,
+                parse_mode: 'HTML',
+                reply_markup: $this->openAppKeyboard->make()
+            );
+        } elseif (is_string($mimeType) && str_starts_with($mimeType, 'image/')) {
+            $result = $bot->sendPhoto(
+                photo: $file,
+                caption: $caption,
+                parse_mode: 'HTML',
+                reply_markup: $this->openAppKeyboard->make()
+            );
         }
+
+        if ($fileId === null && $result !== null) {
+            $newFileId = null;
+
+            if (! empty($result->photo)) {
+                $largestPhoto = end($result->photo);
+                $newFileId = $largestPhoto->file_id;
+            } elseif ($result->video !== null) {
+                $newFileId = $result->video->file_id;
+            }
+
+            if ($newFileId !== null) {
+                $this->botSettingRepository->setCache(CacheKeyEnum::FIleId, $newFileId);
+            }
+        }
+
+        $bot->setChatMenuButton(menu_button: $this->setChatMenuButton->make());
     }
 
     private function formatHtml(string $text): string

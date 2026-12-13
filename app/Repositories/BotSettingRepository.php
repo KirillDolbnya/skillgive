@@ -27,7 +27,7 @@ class BotSettingRepository
 
     public function forgetImageCache(): void
     {
-        Cache::forget(CacheKeyEnum::PhotoId->value);
+        Cache::forget(CacheKeyEnum::FIleId->value);
     }
 
     public function setCache(CacheKeyEnum $key, string $value): void
