@@ -25,6 +25,8 @@ class DeniedSubmissionJob implements ShouldQueue
 
     /**
      * Execute the job.
+     *
+     * @throws \Throwable
      */
     public function handle(UserRepository $userRepository, ServiceSubmissionRepository $serviceSubmissionRepository, DeniedSubmissionNotification $deniedSubmissionNotification): void
     {
@@ -40,6 +42,8 @@ class DeniedSubmissionJob implements ShouldQueue
             $deniedSubmissionNotification->handle($serviceSubmission->submission_title, $user->telegram_id, $serviceSubmission->id);
         } catch (\Throwable $exception) {
             Log::error('Telegram notification failed: application rejected', ['exception' => $exception]);
+
+            throw $exception;
         }
     }
 }
