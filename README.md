@@ -1,58 +1,98 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SkillGive
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+SkillGive — Telegram Mini App для размещения услуг и поиска исполнителей. Пользователи ищут услуги в каталоге, отправляют свои услуги на модерацию, оставляют отклики и переписываются с исполнителями в чате. В панели администратора можно рассматривать заявки, управлять категориями и настраивать приветствие Telegram-бота.
 
-## About Laravel
+## Технологии
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Бэкенд** — PHP 8.5, Laravel 13, Laravel Sanctum, PostgreSQL 17 и Filament 5.
+- **Фронтенд** — Vue 3, Vite 8 и Tailwind CSS 4. Сборка выполняется на Node.js 22.
+- **Telegram и чат** — Telegram Mini Apps SDK, Nutgram, Laravel Reverb и Laravel Echo. Фоновые уведомления обрабатывает Laravel Queue.
+- **Локальное окружение** — Docker Compose и Caddy.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Локальный запуск
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Понадобится Docker с Compose. Все команды выполняются из корня репозитория.
 
-## Learning Laravel
+1. Создайте `.env` из шаблона.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+   ```bash
+   cp .env.example .env
+   ```
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+   Обновите существующие параметры и добавьте настройки Reverb. Замените `change-me` и `replace-with-a-random-secret` своими значениями.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+   ```dotenv
+   APP_NAME=SkillGive
+   APP_URL=http://localhost:8080
+   DB_PASSWORD=change-me
+   BROADCAST_CONNECTION=reverb
+   REVERB_HOST=reverb
+   REVERB_PORT=8080
+   REVERB_SCHEME=http
+   REVERB_APP_ID=skillgive-local
+   REVERB_APP_KEY=skillgive-local-key
+   REVERB_APP_SECRET=replace-with-a-random-secret
+   VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"
+   ```
 
-## Agentic Development
+2. Запустите PHP и PostgreSQL, установите зависимости и подготовьте базу и хранилище.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+   ```bash
+   docker compose up -d --build app
+   docker compose exec app composer install
+   docker compose exec app php artisan key:generate
+   docker compose exec app php artisan migrate
+   docker compose exec app php artisan storage:link
+   ```
+
+3. Соберите фронтенд и запустите веб-сервер, воркер очереди и Reverb.
+
+   ```bash
+   docker compose run --rm --no-deps node sh -c 'npm ci && npm run build'
+   docker compose up -d --build caddy job reverb
+   ```
+
+4. Создайте первую учётную запись для панели и выберите роль «Администратор».
+
+   ```bash
+   docker compose exec app php artisan make:filament-user --panel=admin
+   ```
+
+Панель доступна на [localhost:8080/admin](http://localhost:8080/admin). Для просмотра интерфейса Mini App с демонстрационными данными откройте [localhost:8080/?preview=1](http://localhost:8080/?preview=1). Работа с реальными данными Mini App проверяется из Telegram.
+
+## Проверка в Telegram
+
+Для запуска из Telegram нужен [публичный HTTPS-адрес](https://core.telegram.org/bots/api#webappinfo). После локального запуска откройте туннель к порту Caddy, например через [ngrok](https://ngrok.com/docs/start).
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+ngrok http 8080
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Укажите полученный адрес и токен тестового бота в `.env`.
 
-## Contributing
+```dotenv
+APP_URL=https://example.ngrok.app
+ASSET_URL=https://example.ngrok.app
+APP_DEBUG=false
+TELEGRAM_TOKEN=your-bot-token
+TELEGRAM_WEBAPP_URL=https://example.ngrok.app
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Очистите кеш конфигурации, перезапустите воркер и зарегистрируйте вебхук, подставив адрес своего туннеля.
 
-## Code of Conduct
+```bash
+docker compose exec app php artisan config:clear
+docker compose restart job
+docker compose exec app php artisan nutgram:hook:set https://example.ngrok.app/api/webhook
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Отправьте боту `/start` и откройте Mini App кнопкой из приветствия. При смене адреса туннеля обновите `.env` и зарегистрируйте вебхук заново.
 
-## Security Vulnerabilities
+## Проверки
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+docker compose exec app composer quality
+docker compose run --rm --no-deps node npm run test:frontend
+```
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Разработка с Vite и детали интеграции с Telegram описаны в [документации фронтенда](docs/frontend-development.md).
