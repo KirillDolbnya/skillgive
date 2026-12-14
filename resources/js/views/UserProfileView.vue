@@ -136,7 +136,10 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <p v-if="profile.description" class="user-profile-description">{{ profile.description }}</p>
+            <section v-if="profile.description" class="user-profile-about" aria-labelledby="user-profile-about-title">
+                <h2 id="user-profile-about-title">О себе</h2>
+                <p>{{ profile.description }}</p>
+            </section>
 
             <section class="user-profile-services" aria-labelledby="user-services-title">
                 <div class="user-profile-services-heading">
@@ -188,8 +191,11 @@ onBeforeUnmount(() => {
 .user-profile-avatar { display: grid; flex: 0 0 54px; width: 54px; height: 54px; place-items: center; border-radius: 50%; background: #b3c6e7; color: var(--color-ink); font-size: 21px; line-height: 26px; font-weight: 800; }
 .user-profile-identity-copy h1 { font-size: 23px; line-height: 29px; letter-spacing: -.6px; font-weight: 800; overflow-wrap: anywhere; }
 .user-profile-identity-copy p { margin-top: 1px; color: var(--color-muted); font-size: 12px; line-height: 17px; font-weight: 500; }
-.user-profile-description { margin-top: 14px; color: var(--color-muted); font-size: 13px; line-height: 20px; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
+.user-profile-about { margin-top: 16px; padding: 13px 14px; border: 1px solid #d9e3f1; border-radius: 14px; background: #f7f9fd; }
+.user-profile-about h2 { color: var(--color-ink); font-size: 12px; line-height: 17px; font-weight: 750; }
+.user-profile-about p { margin-top: 5px; color: var(--color-muted); font-size: 13px; line-height: 20px; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
 .user-profile-services { margin-top: 45px; }
+.user-profile-about + .user-profile-services { margin-top: 24px; }
 .user-profile-services-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 15px; }
 .user-profile-services-heading h2 { font-size: 17px; line-height: 23px; letter-spacing: -.35px; font-weight: 800; overflow-wrap: anywhere; }
 .user-profile-services-heading > span { flex: 0 0 auto; color: var(--color-muted); font-size: 10px; line-height: 15px; font-weight: 500; }

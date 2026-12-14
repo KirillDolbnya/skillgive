@@ -48,7 +48,10 @@ onBeforeUnmount(() => {
             </div>
             <img class="profile-identity-arrow" :src="chevronIcon" alt="" />
         </a>
-        <p v-if="description" class="profile-description">{{ description }}</p>
+        <section v-if="description" class="profile-about" aria-labelledby="profile-about-title">
+            <h2 id="profile-about-title">О себе</h2>
+            <p>{{ description }}</p>
+        </section>
 
         <h2 class="profile-section-title">Управление услугами</h2>
         <div class="profile-links">
@@ -104,7 +107,9 @@ onBeforeUnmount(() => {
     line-height: 26px;
 }
 .profile-identity-copy, .profile-link-copy { min-width: 0; }
-.profile-description { margin: 9px 3px 0; color: #506582; font-size: 12px; line-height: 19px; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
+.profile-about { margin-top: 14px; padding: 12px 14px; border: 1px solid #d9e3f1; border-radius: 14px; background: #f7f9fd; }
+.profile-about h2 { color: var(--color-ink); font-size: 12px; line-height: 17px; font-weight: 750; }
+.profile-about p { margin-top: 5px; color: #506582; font-size: 12px; line-height: 19px; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
 .profile-name { overflow-wrap: anywhere; font-size: 17px; line-height: 22px; font-weight: 800; }
 .profile-caption { color: #506582; font-size: 11.5px; line-height: 16px; font-weight: 500; }
 .profile-identity .profile-caption { margin-top: 2px; }

@@ -103,13 +103,14 @@ const previewChats = new Map([
     }],
 ]);
 
-/** Local mock data is enabled only on localhost with the explicit ?preview=1 flag. */
+/** Local mock data is enabled automatically on localhost outside Telegram. */
 export function isBrowserPreviewMode() {
     const windowRef = globalThis.window;
     const localHosts = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
     const isLocalHost = localHosts.has(windowRef?.location?.hostname);
-    const previewRequested = new URLSearchParams(windowRef?.location?.search || '').get('preview') === '1';
-    return Boolean(!windowRef?.Telegram?.WebApp?.initData && isLocalHost && previewRequested);
+    const hasTelegramInitData = typeof windowRef?.Telegram?.WebApp?.initData === 'string'
+        && windowRef.Telegram.WebApp.initData.length > 0;
+    return Boolean(isLocalHost && !hasTelegramInitData);
 }
 
 export function getPreviewViewer() {

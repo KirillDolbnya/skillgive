@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useEcho, usePresenceChannel } from '@laravel/echo-vue';
 import { isBrowserPreviewMode } from '../lib/browserPreview.js';
 import { createIdempotencyKey } from '../lib/idempotency.js';
@@ -23,6 +23,9 @@ const blocking = ref(false);
 const draft = ref('');
 const sendError = ref('');
 const actionsOpen = ref(false);
+const composerTextarea = ref(null);
+const composerScrollbarTrack = ref(null);
+const composerScroll = ref({ visible: false, thumbHeight: 0, thumbOffset: 0 });
 const peerOnline = ref(false);
 const presenceReady = ref(false);
 const peerTyping = ref(false);
@@ -226,6 +229,45 @@ function onDraftInput() {
     stopTypingTimeout = window.setTimeout(() => sendTypingStatus(false), 2200);
 }
 
+function resizeComposer() {
+    const textarea = composerTextarea.value;
+    if (!textarea) return;
+
+    textarea.style.height = 'auto';
+    const styles = window.getComputedStyle(textarea);
+    const maxHeight = Number.parseFloat(styles.maxHeight) || 94;
+    const minHeight = Number.parseFloat(styles.minHeight) || 19;
+    const contentHeight = textarea.scrollHeight;
+    textarea.style.height = `${Math.max(minHeight, Math.min(contentHeight, maxHeight))}px`;
+    textarea.style.overflowY = contentHeight > maxHeight ? 'auto' : 'hidden';
+    updateComposerScrollbar();
+}
+
+function updateComposerScrollbar() {
+    const textarea = composerTextarea.value;
+    const track = composerScrollbarTrack.value;
+    if (!textarea || !track) return;
+
+    const scrollHeight = textarea.scrollHeight;
+    const clientHeight = textarea.clientHeight;
+    const trackHeight = track.clientHeight;
+    const maxScroll = Math.max(0, scrollHeight - clientHeight);
+    const thumbHeight = scrollHeight > clientHeight
+        ? Math.min(trackHeight, Math.max(14, trackHeight * clientHeight / scrollHeight))
+        : 0;
+    const thumbOffset = maxScroll > 0 && trackHeight > thumbHeight
+        ? (textarea.scrollTop / maxScroll) * (trackHeight - thumbHeight)
+        : 0;
+
+    composerScroll.value = {
+        visible: scrollHeight > clientHeight + 1,
+        thumbHeight,
+        thumbOffset,
+    };
+}
+
+watch(draft, () => nextTick(resizeComposer));
+
 async function loadChat() {
     controller?.abort();
     controller = new AbortController();
@@ -300,6 +342,7 @@ async function unblockCompanion() {
 }
 
 onMounted(() => {
+    window.addEventListener('resize', resizeComposer);
     if (chatChannel) {
         presence = chatChannel.channel();
         presence.here(onPresenceHere);
@@ -314,6 +357,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     controller?.abort();
+    window.removeEventListener('resize', resizeComposer);
     window.clearTimeout(typingTimeout);
     window.clearTimeout(stopTypingTimeout);
     if (presence) {
@@ -412,6 +456,7 @@ onBeforeUnmount(() => {
             <form v-else class="chat-composer" @submit.prevent="submitMessage">
                 <div class="chat-composer-field">
                     <textarea
+                        ref="composerTextarea"
                         v-model="draft"
                         maxlength="1000"
                         rows="1"
@@ -419,8 +464,23 @@ onBeforeUnmount(() => {
                         aria-label="Сообщение"
                         :disabled="sending"
                         @input="onDraftInput"
+                        @scroll="updateComposerScrollbar"
                         @keydown.enter.exact.prevent="submitMessage"
                     ></textarea>
+                    <span
+                        ref="composerScrollbarTrack"
+                        class="chat-composer-scrollbar"
+                        :class="{ 'chat-composer-scrollbar--visible': composerScroll.visible }"
+                        aria-hidden="true"
+                    >
+                        <span
+                            class="chat-composer-scrollbar-thumb"
+                            :style="{
+                                height: `${composerScroll.thumbHeight}px`,
+                                transform: `translateY(${composerScroll.thumbOffset}px)`,
+                            }"
+                        ></span>
+                    </span>
                 </div>
                 <button class="chat-send-button" type="submit" :disabled="!draft.trim() || sending" aria-label="Отправить сообщение">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Z"/><path d="M9.7 13.3 21 3"/></svg>
