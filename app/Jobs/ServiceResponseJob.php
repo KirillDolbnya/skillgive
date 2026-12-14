@@ -28,6 +28,8 @@ class ServiceResponseJob implements ShouldQueue
 
     /**
      * Execute the job.
+     *
+     * @throws \Throwable
      */
     public function handle(ServiceRepository $serviceRepository, ChatRepository $chatRepository, UserRepository $userRepository, RespondedServiceNotification $respondedService): void
     {
@@ -48,8 +50,10 @@ class ServiceResponseJob implements ShouldQueue
 
         try {
             $respondedService->handle($chat->id, $service->title, $user->telegram_id);
-        } catch (\Throwable $e) {
-            Log::error('Failed to send Telegram notification about service response', ['exception' => $e]);
+        } catch (\Throwable $exception) {
+            Log::error('Failed to send Telegram notification about service response', ['exception' => $exception]);
+
+            throw $exception;
         }
     }
 }

@@ -27,6 +27,8 @@ class SendChatMessageJob implements ShouldQueue
 
     /**
      * Execute the job.
+     *
+     * @throws \Throwable
      */
     public function handle(ChatRepository $chatRepository, UserRepository $userRepository, ChatMessageNotification $notification): void
     {
@@ -68,6 +70,10 @@ class SendChatMessageJob implements ShouldQueue
                 'recipient_id' => $this->recipientId,
                 'exception' => $exception,
             ]);
+
+            Cache::delete("chat:{$chat->id}:msg:{$lastMessage}");
+
+            throw $exception;
         }
     }
 }

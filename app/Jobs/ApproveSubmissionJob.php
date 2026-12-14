@@ -27,6 +27,8 @@ class ApproveSubmissionJob implements ShouldQueue
 
     /**
      * Execute the job.
+     *
+     * @throws \Throwable
      */
     public function handle(ServiceRepository $serviceRepository, ServiceSubmissionRepository $serviceSubmissionRepository, UserRepository $userRepository, ApproveSubmissionNotification $approveSubmission): void
     {
@@ -42,6 +44,8 @@ class ApproveSubmissionJob implements ShouldQueue
             $approveSubmission->handle($serviceSubmission->submission_title, $user->telegram_id, $service->id);
         } catch (\Throwable $exception) {
             Log::error('Failed to send Telegram notification for confirmed application', ['exception' => $exception]);
+
+            throw $exception;
         }
     }
 }
